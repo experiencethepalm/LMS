@@ -3,6 +3,7 @@
   const C = window.UNITY_CONFIG;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const shortCfg = (x) => String(x).replace(/\s*Penthouse$/i, ' (P)');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -213,8 +214,10 @@
 
       <div class="sec" id="floorplans" data-track="floorplans">
         <h2>Floor plans</h2>
-        <div class="chipsrow" id="planFilter">${plansByConfig.map((x, i) => `<button data-f="${esc(x)}"${i === 0 ? ' class="on"' : ''}>${esc(x)}</button>`).join('')}</div>
-        <div class="unit-tabs" id="unitTabs"></div>
+        <div class="fp-bar" id="fpBar">
+          <div class="chipsrow" id="planFilter">${plansByConfig.map((x, i) => `<button data-f="${esc(x)}"${i === 0 ? ' class="on"' : ''}>${esc(shortCfg(x))}</button>`).join('')}</div>
+          <div class="unit-tabs" id="unitTabs"></div>
+        </div>
         <div class="fp" id="fp"></div>
       </div>
       </div>
@@ -294,12 +297,22 @@
       }
       if (user) queue({ type: 'floorplan_open', target: f.id });
     };
+    // keep the plan tabs pinned under the section menu while reading floor plans
+    const pinBar = () => {
+      const nav = $('#secnav'), bar = $('#fpBar');
+      if (!bar) return;
+      const navH = nav && !nav.classList.contains('hidden') ? nav.offsetHeight : 0;
+      document.documentElement.style.setProperty('--fp-top', (49 + navH) + 'px');
+      document.documentElement.style.setProperty('--fp-bar', bar.offsetHeight + 'px');
+    };
+    addEventListener('resize', pinBar); setTimeout(pinBar, 0);
     const showConfig = (cfg, user) => {
       $$('#planFilter button').forEach((x) => x.classList.toggle('on', x.dataset.f === cfg));
       const list = plansIn(cfg);
-      $('#unitTabs').innerHTML = list.length > 1 ? list.map((f) => `<button data-plan="${esc(f.id)}">${esc(f.name)}</button>`).join('') : '';
+      $('#unitTabs').innerHTML = list.length > 1 ? list.map((f) => `<button data-plan="${esc(f.id)}">${esc(shortCfg(f.name))}</button>`).join('') : '';
       $$('#unitTabs button').forEach((b) => (b.onclick = () => showPlan(c.floorplans.find((x) => x.id === b.dataset.plan), true)));
       showPlan(list[0], user);
+      pinBar();
     };
     $$('#planFilter button').forEach((b) => (b.onclick = () => showConfig(b.dataset.f, true)));
     showConfig(plansByConfig[0], false);

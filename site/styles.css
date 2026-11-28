@@ -462,3 +462,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--sand); outl
 
 /* discourage saving images: no drag, no long-press "Save image", no selection */
 img, .lightbox img, .fp-slide img { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+
+/* floor-plan tabs stay pinned under the section menu while inside the Floor plans section */
+.fp-bar { position: sticky; top: var(--fp-top, 106px); z-index: 15; background: var(--bg); margin: 0 -18px 12px; padding: 8px 18px 2px; border-bottom: 1px solid var(--line); }
+.fp-bar .chipsrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 6px; }
+.fp-bar .chipsrow::-webkit-scrollbar { display: none; }
+.fp-bar .chipsrow button { flex: none; }
+.fp-bar .unit-tabs { margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+@media (min-width: 720px) { .fp-side { top: calc(var(--fp-top, 106px) + var(--fp-bar, 96px) + 12px); } }
