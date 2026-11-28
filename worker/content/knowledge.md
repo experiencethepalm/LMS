@@ -23,7 +23,8 @@ After editing, redeploy the Worker (`npx wrangler deploy`).
 - Largest foyers in the segment: 1,885 sq. ft. per floor, open on all sides for natural ventilation, with Jullas (swings) and seating for 12–14 people.
 - Every apartment has two separate entries: a main entrance and a dedicated service entry for deliveries and staff.
 - Cantilevered balconies project outward from the facade (not recessed) for open, uninterrupted views.
-- 3 basement levels of parking, so the ground floor is kept for people and landscaping.
+- Building at a glance: 92 homes in total, in a single 20-storey tower (Ground + 19 floors + terrace), with 6 wings: A, B, C, D, E and F.
+- 3 basement levels of parking. The ground floor has no vehicle parking at all; it is kept for people and landscaping.
 - Covered porte-cochère with a dedicated pick-up & drop-off zone and valet parking.
 - Landscaped, lantern-lit entrance porch and terrace deck with garden walks.
 
