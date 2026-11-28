@@ -73,6 +73,10 @@
     else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${url}`)}`, '_blank', 'noopener');
   };
   $('#shareBtn').onclick = sharePage;
+  // Discourage downloading images and plans (right-click "Save image", drag-out, long-press)
+  const isImg = (t) => t && (t.tagName === 'IMG' || t.closest?.('.lightbox, .fp-slide, .gallery, .gal, figure'));
+  document.addEventListener('contextmenu', (e) => { if (isImg(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
 
   function setImg(img, src) {
     const box = img.closest('.ph');

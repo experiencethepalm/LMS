@@ -459,3 +459,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--sand); outl
 .sk-stage { padding-bottom: 140px; }
 .sk-stage canvas { width: min(100vw, 1100px, calc((100svh - 360px) * 16 / 9)); }
 @media (max-width: 700px) { .sk-stage { padding-bottom: 120px; } .sk-stage canvas { width: 100vw; } }
+
+/* discourage saving images: no drag, no long-press "Save image", no selection */
+img, .lightbox img, .fp-slide img { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
