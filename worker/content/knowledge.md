@@ -16,6 +16,15 @@ After editing, redeploy the Worker (`npx wrangler deploy`).
 - Penthouses — 3 BHK Penthouse "Bliss Penthouse" (395 sq.yds); 4 BHK Penthouses "Zeal Penthouse" (456 sq.yds) and "Nova Penthouse" (522 sq.yds). Bliss Penthouse has 2 allocated parkings; Zeal and Nova Penthouses have 3 allocated parkings.
 - In the 3 BHK block, some homes are garden-facing and some road-facing; availability varies by floor — the sales team confirms specific units.
 
+## Key USPs (lead with these when asked what makes Unity special)
+1. Purely residential: an exclusive residential project with no commercial or mixed-use component.
+2. Dual-road frontage on 24 m and 36 m wide roads.
+3. Vehicle-free ground floor: no vehicles at ground level, so it is very safe for children and senior citizens.
+4. Terrace development: the terrace (20th floor) has The Sky Hall, The Sky Garden and the Sky Bridges.
+5. Largest foyers in the segment, with ample seating on every floor.
+6. Largest balconies and service areas in the segment. Balconies are cantilevered (hanging) balconies that project out of the building. The service area is large enough for a washing machine, dishwasher, an additional platform and sink with storage, a central water-heating system and VRV air-conditioning equipment.
+7. Two entries in every apartment: the main door opens into a vestibule leading to the living room; the service door opens into the service area and wash yard.
+
 ## Distinctive features
 - A single exclusive 20-storey tower on a rare dual-road frontage (24 m and 36 m wide roads) — uninterrupted light, air and views.
 - Kudasan's only 20-storey address and its tallest residential building.
