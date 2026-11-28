@@ -23,13 +23,13 @@ After editing, redeploy the Worker (`npx wrangler deploy`).
 - Largest foyers in the segment: 1,885 sq. ft. per floor, open on all sides for natural ventilation, with Jullas (swings) and seating for 12–14 people.
 - Every apartment has two separate entries: a main entrance and a dedicated service entry for deliveries and staff.
 - Cantilevered balconies project outward from the facade (not recessed) for open, uninterrupted views.
-- Building at a glance: 92 homes in total, in a single 20-storey tower (Ground + 19 floors + terrace), with 6 wings: A, B, C, D, E and F.
+- Building at a glance: 92 homes in total, in a single 20-storey tower (Ground + 19 floors + terrace; the terrace is called the 20th floor, where The Sky Hall is), with 6 wings: A, B, C, D, E and F.
 - 3 basement levels of parking. The ground floor has no vehicle parking at all; it is kept for people and landscaping.
 - Covered porte-cochère with a dedicated pick-up & drop-off zone and valet parking.
 - Landscaped, lantern-lit entrance porch and terrace deck with garden walks.
 
 ## Amenities
-The Work Lounge, The Fitness Studio, The Pool Deck, Guest Suites, Kid's Play Zone, Indoor Games Room, Recreation Room, Cinema Room, Garden Walk, Outdoor Sports Court, The Julla Deck (swing deck), The Sky Garden, The Sky Hall (banquet hall on the 20th floor).
+The Work Lounge, The Fitness Studio, The Pool Deck, Guest Suites, Kid's Play Zone, Indoor Games Room, Recreation Room, Cinema Room, Garden Walk, Outdoor Sports Court, The Julla Deck (swing deck), The Sky Garden, The Sky Hall (banquet hall on the 20th floor, i.e. the terrace level).
 
 ## Buying costs (general, not unit prices)
 - GST on under-construction property: 5%.
