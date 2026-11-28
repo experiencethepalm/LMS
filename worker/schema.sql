@@ -148,3 +148,25 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at  INTEGER,
   updated_by  TEXT
 );
+
+-- Questions the AI assistant couldn't answer from its knowledge (shown to super admins)
+CREATE TABLE IF NOT EXISTS ai_gaps (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  lead_id     INTEGER,
+  question    TEXT NOT NULL,
+  reply       TEXT,
+  created_at  INTEGER NOT NULL,
+  status      TEXT DEFAULT 'open',      -- open | resolved | dismissed
+  resolved_at INTEGER,
+  resolved_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ai_gaps_status ON ai_gaps(status, created_at);
+
+-- "Team updates" added to the assistant's knowledge from the dashboard (latest row is live)
+CREATE TABLE IF NOT EXISTS knowledge_versions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  content     TEXT NOT NULL,
+  note        TEXT,
+  created_at  INTEGER NOT NULL,
+  created_by  TEXT
+);

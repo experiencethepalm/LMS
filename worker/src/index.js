@@ -249,12 +249,12 @@ async function chat(request, env) {
   history.push({ role: 'user', content: question });
   while (history.length && history[0].role !== 'user') history.shift();
 
-  let reply;
+  let reply, gap = false;
   if (!env.ANTHROPIC_API_KEY) {
     reply = 'The assistant is not configured yet. Please tap Request callback and our team will answer.';
   } else {
     try {
-      reply = await askAssistant(env, history);
+      ({ reply, gap } = await askAssistant(env, history));
     } catch (e) {
       console.error(e);
       reply = "Sorry, I couldn't answer just now. Please try again, or tap Request callback.";
@@ -265,6 +265,7 @@ async function chat(request, env) {
     env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts) VALUES (?,?,?,?)').bind(lead.id, 'user', question, t),
     env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts) VALUES (?,?,?,?)').bind(lead.id, 'assistant', reply, t),
   ]);
+  if (gap) await env.DB.prepare('INSERT INTO ai_gaps (lead_id, question, reply, created_at) VALUES (?,?,?,?)').bind(lead.id, question, reply, t).run().catch(() => {});
   return json({ reply });
 }
 

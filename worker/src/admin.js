@@ -10,6 +10,7 @@ import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone,
 import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
 import knowledge from '../content/knowledge.md';
+import { teamUpdates, proposeKnowledge } from './chat.js';
 import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLead } from './crm.js';
 
 const STAFF_TTL = 7 * 86400;
@@ -61,7 +62,42 @@ export async function adminRoute(request, env, url, p, m) {
   if (p === '/api/admin/integrations/keys' && m === 'POST') return isSuper ? createKey(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const km = p.match(/^\/api\/admin\/integrations\/keys\/(\d+)$/);
   if (km && m === 'DELETE') return isSuper ? revokeKey(env, Number(km[1])) : bad('Only super admins can manage integrations.', 403);
-  if (p === '/api/admin/knowledge' && m === 'GET') return isSuper ? json({ knowledge }) : bad('Only super admins can see this.', 403);
+  if (p.startsWith('/api/admin/knowledge') && !isSuper) return bad('Only super admins can see this.', 403);
+  if (p === '/api/admin/knowledge' && m === 'GET') {
+    const u = await teamUpdates(env);
+    const gaps = (await env.DB.prepare(`SELECT g.id, g.question, g.reply, g.created_at, g.lead_id, l.name AS lead_name FROM ai_gaps g LEFT JOIN leads l ON l.id = g.lead_id WHERE g.status = 'open' ORDER BY g.created_at DESC LIMIT 100`).all()).results;
+    const hist = (await env.DB.prepare('SELECT k.id, k.note, k.created_at, s.name AS by_name FROM knowledge_versions k LEFT JOIN salespeople s ON s.code = k.created_by ORDER BY k.id DESC LIMIT 10').all()).results;
+    return json({ knowledge, updates: u.content, updatedAt: u.created_at, gaps, history: hist });
+  }
+  if (p === '/api/admin/knowledge/gaps-count' && m === 'GET') {
+    const r = await env.DB.prepare("SELECT COUNT(*) n FROM ai_gaps WHERE status='open'").first();
+    return json({ open: r.n });
+  }
+  if (p === '/api/admin/knowledge/propose' && m === 'POST') {
+    if (!env.ANTHROPIC_API_KEY) return bad('The AI key is not configured.', 500);
+    const b = await readJson(request);
+    const msg = String(b.message || '').slice(0, 3000).trim();
+    if (!msg) return bad('Type what you want Unity to know.');
+    const cur = typeof b.current === 'string' ? b.current : (await teamUpdates(env)).content;
+    try { return json({ ok: true, ...(await proposeKnowledge(env, knowledge, cur, msg, Array.isArray(b.thread) ? b.thread : [])) }); }
+    catch (e) { return bad(e.message || 'Could not update right now.', 502); }
+  }
+  if (p === '/api/admin/knowledge/save' && m === 'POST') {
+    const b = await readJson(request);
+    const content = String(b.updates || '').slice(0, 20000).trim();
+    await env.DB.prepare('INSERT INTO knowledge_versions (content, note, created_at, created_by) VALUES (?,?,?,?)').bind(content, clean(b.note, 300) || null, now(), me.code).run();
+    const ids = (Array.isArray(b.resolveGaps) ? b.resolveGaps : []).map(Number).filter(Boolean).slice(0, 50);
+    for (const id of ids) await env.DB.prepare("UPDATE ai_gaps SET status='resolved', resolved_at=?, resolved_by=? WHERE id=?").bind(now(), me.code, id).run();
+    await log(env, me, 'knowledge_update', 'knowledge', null, clean(b.note, 200) || 'Updated Ask Unity knowledge');
+    return json({ ok: true });
+  }
+  const gm = p.match(/^\/api\/admin\/knowledge\/gaps\/(\d+)$/);
+  if (gm && m === 'POST') {
+    const b = await readJson(request);
+    const st = b.status === 'dismissed' ? 'dismissed' : 'resolved';
+    await env.DB.prepare('UPDATE ai_gaps SET status=?, resolved_at=?, resolved_by=? WHERE id=?').bind(st, now(), me.code, Number(gm[1])).run();
+    return json({ ok: true });
+  }
   if (p === '/api/admin/requests' && m === 'GET') return listRequests(env);
   const rm = p.match(/^\/api\/admin\/requests\/(\d+)$/);
   if (rm && m === 'PATCH') return markRequest(env, me, Number(rm[1]));
