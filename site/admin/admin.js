@@ -7,7 +7,7 @@
   const STATUSES = { new: 'New', contacted: 'Contacted', visit_booked: 'Visit booked', visited: 'Visited', negotiating: 'Negotiating', booked: 'Booked ✓', lost: 'Lost' };
   const ROLES = { super_admin: 'Super admin', sales: 'Sales team', channel_partner: 'Channel partner' };
   const KINDS = { call: 'Call', whatsapp: 'WhatsApp', meeting: 'Meeting', site_visit: 'Site visit', other: 'Other' };
-  const SECTION_NAMES = { overview: 'Overview', highlights: 'Highlights', gallery: 'Gallery', floorplans: 'Floor plans', payment: 'Payment plan', amenities: 'Amenities', specifications: 'Specs', location: 'Location', visit: 'Visit' };
+  const SECTION_NAMES = { story: 'Story', overview: 'Overview', highlights: 'Highlights', gallery: 'Gallery', floorplans: 'Floor plans', payment: 'Payment plan', amenities: 'Amenities', specifications: 'Specs', location: 'Location', visit: 'Visit' };
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
 
   let token = store.get('unity_staff');

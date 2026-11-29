@@ -339,11 +339,30 @@
     if (useBeacon && navigator.sendBeacon) navigator.sendBeacon(C.API_BASE + '/api/track', new Blob([body], { type: 'text/plain' }));
     else fetch(C.API_BASE + '/api/track', { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: true }).catch(() => {});
   }
-  const visible = new Map(); // section -> visible since (ms)
+  // Time per section: the section under the middle of the screen gets the time (works for very tall
+  // sections like the sketch story). Runs from page load, so story time read before verification is
+  // kept and sent once the visitor verifies.
   const dwell = {};
+  let dwellCur = null, dwellSince = Date.now();
+  function sectionAtMiddle() {
+    const mid = innerHeight / 2;
+    for (const el of $$('[data-track]')) {
+      if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (r.top <= mid && r.bottom >= mid) return el.dataset.track;
+    }
+    return null;
+  }
+  function tickDwell() {
+    const t = Date.now(), on = document.visibilityState === 'visible';
+    if (dwellCur && on) dwell[dwellCur] = (dwell[dwellCur] || 0) + Math.min(t - dwellSince, 5000) / 1000;
+    dwellCur = on ? sectionAtMiddle() : null; dwellSince = t;
+  }
+  setInterval(tickDwell, 1000);
+  addEventListener('scroll', () => tickDwell(), { passive: true });
+  document.addEventListener('visibilitychange', tickDwell);
   function collectDwell() {
-    const t = Date.now();
-    for (const [id, since] of visible) { dwell[id] = (dwell[id] || 0) + (t - since) / 1000; visible.set(id, t); }
+    tickDwell();
     for (const [id, secs] of Object.entries(dwell)) if (secs >= 1) { pending.push({ type: 'dwell', target: id, value: Math.round(secs) }); delete dwell[id]; }
   }
   // Highlight the current section in the sticky menu and slide the menu so it stays in view
@@ -358,14 +377,6 @@
     if (on) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
   function startTracking() {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const id = e.target.dataset.track;
-        if (e.isIntersecting && document.visibilityState === 'visible') { if (!visible.has(id)) visible.set(id, Date.now()); }
-        else if (visible.has(id)) { dwell[id] = (dwell[id] || 0) + (Date.now() - visible.get(id)) / 1000; visible.delete(id); }
-      }
-    }, { threshold: 0.35 });
-    $$('[data-track]').forEach((s) => io.observe(s));
     // Menu follows the section crossing the middle of the screen (works for tall sections too)
     // Pick the section that crosses the middle of the screen, measured on scroll
     // (IntersectionObserver margins are ignored inside embedded frames, so measure directly)
@@ -383,7 +394,7 @@
     addEventListener('resize', onNavScroll);
     pickNav();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') { flush(true); visible.clear(); }
+      if (document.visibilityState === 'hidden') flush(true);
     });
     window.addEventListener('pagehide', () => flush(true));
     setInterval(() => flush(), 20000);

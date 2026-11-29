@@ -3,6 +3,7 @@
 // Tune the weights here; the dashboard shows the breakdown so sales can see why a lead is hot.
 
 const DWELL_WEIGHTS = {
+  story: 0,             // reading the story is engagement, but it doesn't signal buying intent
   floorplans: 0.2,      // points per second spent in the section (2.5 min on plans ≈ 30 pts, the cap)
   payment: 0.25,
   specifications: 0.15,
