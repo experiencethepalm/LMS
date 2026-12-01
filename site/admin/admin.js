@@ -511,12 +511,13 @@
   // ---------- Team & roles (super admin) ----------
   async function viewTeam() {
     await loadTeam();
-    $('#view').innerHTML = `<div class="toolbar"><div class="left"><select id="tRole"><option value="">All user types</option>${Object.entries(ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><button class="btn primary sm" id="addU">+ Add user</button></div>
+    $('#view').innerHTML = `<div class="toolbar"><div class="left"><select id="tRole"><option value="">All user types</option>${Object.entries(ROLES).filter(([k]) => k !== 'channel_partner').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><button class="btn primary sm" id="addU">+ Add user</button></div>
       <div id="uForm"></div>
       <table class="list"><thead><tr><th>User</th><th>Type</th><th class="hide-m">Clients</th><th class="hide-m">Open follow-ups</th><th class="hide-m">Last active</th><th></th></tr></thead><tbody id="tRows"></tbody></table>`;
     const draw = () => {
       const r = $('#tRole').value;
-      $('#tRows').innerHTML = team.filter((u) => !r || u.role === r).map((u) => `<tr class="row" data-code="${u.code}" style="${u.active ? '' : 'opacity:.5'}">
+      // Channel partners are managed in the Channel partners tab, not here
+      $('#tRows').innerHTML = team.filter((u) => u.role !== 'channel_partner' && (!r || u.role === r)).map((u) => `<tr class="row" data-code="${u.code}" style="${u.active ? '' : 'opacity:.5'}">
         <td><b>${esc(u.name)}</b>${u.code === me.code ? ' <span class="small">(you)</span>' : ''}<br><span class="small">${u.phone ? `+91 ${esc(u.phone)}` : 'No number'}${u.company ? ` · ${esc(u.company)}` : ''}</span></td>
         <td><span class="role ${u.role}">${ROLES[u.role]}</span>${u.active ? '' : ' <span class="tag">Inactive</span>'}</td>
         <td class="hide-m">${u.clients}</td><td class="hide-m">${u.open_followups}</td><td class="hide-m small">${ago(u.last_activity || u.last_login)}</td>
