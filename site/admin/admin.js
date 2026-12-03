@@ -254,7 +254,6 @@
         <label>Name *<input name="name" required maxlength="80" autocomplete="off"></label>
         <label>WhatsApp number *<input name="phone" required inputmode="tel" placeholder="10-digit mobile" autocomplete="off"></label>
         <label>Email<input name="email" type="email" autocomplete="off"></label>
-        <label>Source<input name="source" placeholder="e.g. Walk-in, Newspaper ad, Reference"></label>
         <label>Notes<textarea name="notes" rows="3"></textarea></label>
         ${assignField()}
         <label class="chk"><input type="checkbox" name="send" checked> Send the project brief on WhatsApp now</label>
@@ -265,7 +264,7 @@
       e.preventDefault(); const f = e.target, v = (n) => f.elements[n] ? f.elements[n].value : '';
       $('.error', f).textContent = '';
       try {
-        const r = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), source: v('source'), notes: v('notes'), assigned_to: v('assigned_to') }) });
+        const r = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), notes: v('notes'), assigned_to: v('assigned_to') }) });
         if (r.invalid.length) { $('.error', f).textContent = r.invalid[0].reason; return; }
         if (r.existing.length) { toast(`Already in the list as ${r.existing[0].name}`); openLead(r.existing[0].id); return; }
         const id = r.created[0].id;
@@ -396,7 +395,7 @@
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
         <td><b>${esc(l.name)}</b><br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
           <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
-        <td class="hide-m">${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Added by the team') : 'Direct'}</span>`}</td>
+        <td class="hide-m">${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Manual') : 'Direct'}</span>`}</td>
         <td class="hide-m">${sig}</td>
         <td class="hide-m">${STATUSES[l.status] || l.status}</td>
         <td class="hide-m small">${l.next_followup ? `<span class="${l.overdue ? 'tag tag-red' : ''}">${when(l.next_followup)}</span>` : '<span class="tag tag-red" style="background:#F1F1EF;color:#888">None planned</span>'}</td>
@@ -416,7 +415,7 @@
     }[e.type] || e.type);
     const wa = `https://wa.me/91${l.phone}?text=${encodeURIComponent(d.openingLine)}`;
     const t = Date.now() / 1000;
-    const src = d.source ? `${esc(d.source.name)} <span class="role ${d.source.role || 'sales'}">${ROLES[d.source.role || 'sales']}</span>${d.source.company ? ` · ${esc(d.source.company)}` : ''}` : (d.network.referrer ? 'Family/friend link' : l.added_by ? esc(l.source || 'Added by the team') : 'Direct');
+    const src = d.source ? `${esc(d.source.name)} <span class="role ${d.source.role || 'sales'}">${ROLES[d.source.role || 'sales']}</span>${d.source.company ? ` · ${esc(d.source.company)}` : ''}` : (d.network.referrer ? 'Family/friend link' : l.added_by ? esc(l.source || 'Manual') : 'Direct');
     drawer(`
       <div style="display:flex;justify-content:space-between;align-items:start">
         <div><span class="pri ${d.priority}">${d.priority}</span> <span class="small">Score ${d.score}/100</span><h2>${esc(l.name)}</h2></div>

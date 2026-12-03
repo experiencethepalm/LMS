@@ -35,7 +35,7 @@ export async function addLeads(request, env, me, log, ctx) {
     if (ex) { existing.push({ row: i + 1, id: ex.id, name: ex.name, phone }); continue; }
     const res = await env.DB.prepare(
       'INSERT INTO leads (phone, name, email, source, notes, assigned_to, first_ref, last_ref, share_id, invite_id, added_by, created_at, last_seen, sessions) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0)'
-    ).bind(phone, name, clean(r.email, 120) || null, clean(r.source, 80) || `Added by ${by}`, clean(r.notes, 1000) || null,
+    ).bind(phone, name, clean(r.email, 120) || null, clean(r.source, 80) || 'Manual', clean(r.notes, 1000) || null,
       assigned, assigned, assigned, newShareId(), newShareId(), me.code, t, t).run();
     const id = res.meta.last_row_id;
     await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(id, 'staff_added', by, 0, t).run();
