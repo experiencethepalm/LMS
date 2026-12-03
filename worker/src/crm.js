@@ -167,7 +167,7 @@ export async function pushLead(env, leadId, force = false) {
       (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!=''))) AS is_internal
     FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by WHERE l.id=?`).bind(leadId).first();
   if (!l) return { ok: false, skipped: 'Client not found' };
-  if (l.crm_id) return { ok: false, skipped: 'This lead came from the CRM' };
+  if (l.crm_id) return { ok: true, skipped: `Already in the CRM (Lead ID ${l.crm_id})`, crmId: l.crm_id };
   if (l.is_internal) return { ok: false, skipped: 'Team / test entry' };
   if (!l.verified_at) return { ok: false, skipped: 'Not verified yet' };
   if (l.crm_push_status === 'sent' && !force) return { ok: true, skipped: 'Already sent' };
@@ -190,14 +190,30 @@ export async function pushLead(env, leadId, force = false) {
     utm_campaign: srcCampaign || '',
     utm_gclid: l.gclid || '',
   });
-  let status = 'failed', msg = '';
+  let status = 'failed', msg = '', crmId = '';
   try {
-    const r = await fetch(PUSH_URL, { method: 'POST', headers: { Authorization: `api_key ${s.key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(env.CRM_PUSH_URL_TEST || PUSH_URL, { method: 'POST', headers: { Authorization: `api_key ${s.key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(12000) });
     const text = (await r.text()).trim();
     let d = {}; try { d = JSON.parse(text); } catch { d = { message: text.slice(0, 200) }; }
     msg = clean(d.message || `HTTP ${r.status}`, 200);
-    if (Number(d.success) === 1) status = 'sent';
+    if (Number(d.success) === 1) { status = 'sent'; crmId = findLeadId(d); }
   } catch (e) { msg = clean(`Could not reach the CRM: ${e.message || e}`, 200); }
   await env.DB.prepare('UPDATE leads SET crm_push_status=?, crm_push_at=?, crm_push_msg=? WHERE id=?').bind(status, now(), msg, leadId).run();
-  return { ok: status === 'sent', status, message: msg };
+  if (crmId) {
+    // keep the CRM's Lead ID on our lead, unless another lead already holds it
+    const other = await env.DB.prepare('SELECT id FROM leads WHERE crm_id=? AND id!=?').bind(crmId, leadId).first();
+    if (other) { msg = clean(`${msg} · CRM Lead ID ${crmId} already belongs to client #${other.id}`, 200); crmId = ''; await env.DB.prepare('UPDATE leads SET crm_push_msg=? WHERE id=?').bind(msg, leadId).run(); }
+    else await env.DB.prepare('UPDATE leads SET crm_id=? WHERE id=?').bind(crmId, leadId).run();
+  }
+  return { ok: status === 'sent', status, message: msg, crmId };
+}
+
+// Reecosys returns the new lead's ID in the response; accept the usual spellings wherever it sits.
+function findLeadId(d, depth = 0) {
+  if (!d || typeof d !== 'object' || depth > 4) return '';
+  for (const [k, v] of Object.entries(d)) {
+    if (/^lead_?id$/i.test(k) && (typeof v === 'string' || typeof v === 'number') && String(v).trim()) return clean(String(v), 80);
+  }
+  for (const v of Object.values(d)) { const f = findLeadId(v, depth + 1); if (f) return f; }
+  return '';
 }

@@ -54,10 +54,23 @@ export async function adminRoute(request, env, url, p, m) {
   if (p === '/api/admin/integrations/push' && m === 'POST') return isSuper ? savePushSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const pm = p.match(/^\/api\/admin\/leads\/(\d+)\/crm-push$/);
   if (pm && m === 'POST') {
-    if (!isSuper) return bad('Only super admins can send leads to the CRM.', 403);
+    if (me.role === 'channel_partner') return bad('Not allowed.', 403);
     const r = await pushLead(env, Number(pm[1]), true);
-    if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? 'Sent lead to CRM' : `CRM send failed: ${r.message}`);
+    if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
+  }
+  if (p === '/api/admin/crm-push-bulk' && m === 'POST') {
+    if (me.role === 'channel_partner') return bad('Not allowed.', 403);
+    const b = await request.json().catch(() => ({}));
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x) => x > 0).slice(0, 10);
+    const results = [];
+    for (const id of ids) {
+      const r = await pushLead(env, id, true);
+      if (r.status) await log(env, me, 'crm_push', 'lead', String(id), r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
+      results.push({ id, ...r });
+      if (r.skipped === 'Connection not set up yet') break;
+    }
+    return json({ ok: true, results });
   }
   if (p === '/api/admin/integrations/keys' && m === 'POST') return isSuper ? createKey(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const km = p.match(/^\/api\/admin\/integrations\/keys\/(\d+)$/);

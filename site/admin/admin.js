@@ -224,6 +224,7 @@
         <select id="fStatus"><option value="">All statuses</option>${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       </div><div class="btnrow tb-actions"><button class="btn ghost sm" id="refresh" aria-label="Refresh">↻<span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
       <div class="stats" id="stats"></div>
+      <div id="crmBulk"></div>
       <table class="list"><thead><tr><th>Priority</th><th>Client</th><th class="hide-m">Came via</th><th class="hide-m">Signals</th><th class="hide-m">Status</th><th class="hide-m">Next follow-up</th></tr></thead><tbody id="leadRows"></tbody></table>`;
     $('#fScope').value = clientScope;
     ['#q', '#fPri', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderLeads));
@@ -240,6 +241,21 @@
     leadsCache = clientScope === 'all' ? d.leads : leadsCache;
     window.__leads = d.leads; renderLeads();
   }
+  // Verified clients who aren't in the CRM yet (didn't come from it and haven't been pushed)
+  const notInCrm = (l) => !!l.verified_at && !l.crm_id && l.crm_push_status !== 'sent';
+  async function bulkPush(ids) {
+    if (!confirm(`Push ${ids.length} client${ids.length > 1 ? 's' : ''} to the Reecosys CRM?`)) return;
+    const btn = $('#crmBulkBtn'); let sent = 0, failed = 0, stop = '';
+    for (let i = 0; i < ids.length && !stop; i += 10) {
+      if (btn) { btn.disabled = true; btn.textContent = `Pushing… ${Math.min(i, ids.length)}/${ids.length}`; }
+      try {
+        const r = await api('/api/admin/crm-push-bulk', { method: 'POST', body: JSON.stringify({ ids: ids.slice(i, i + 10) }) });
+        r.results.forEach((x) => { if (x.ok) sent++; else if (x.status === 'failed') failed++; else if (x.skipped === 'Connection not set up yet') stop = 'The CRM connection isn’t set up yet (ask a super admin to add the project name).'; });
+      } catch (err) { stop = err.message; }
+    }
+    toast(stop || `Pushed ${sent} to CRM${failed ? ` · ${failed} failed (open the client to see why)` : ''}`);
+    loadLeads();
+  }
   function renderLeads() {
     const leads = window.__leads || [];
     const q = $('#q').value.toLowerCase().trim(), pr = $('#fPri').value, st = $('#fStatus').value;
@@ -252,11 +268,15 @@
       ['overdue', 'Follow-up overdue', (l) => l.overdue],
       ['cp', 'Via channel partners', (l) => l.source_user_role === 'channel_partner'],
       ['ref', 'Via family/friends', (l) => !!l.referred_by],
+      ['nocrm', 'Not in CRM', notInCrm],
     ];
     const tile = TILES.find((t) => t[0] === statFilter) || TILES[0];
     const rows = leads.filter((l) => (!q || l.name.toLowerCase().includes(q) || l.phone.includes(q)) && (!pr || l.priority === pr) && (!st || l.status === st) && tile[2](l));
     $('#stats').innerHTML = TILES.map(([key, label, fn]) => `<button type="button" class="stat stat-btn${key === tile[0] ? ' on' : ''}" data-f="${key}" aria-pressed="${key === tile[0]}"><span>${label}</span><b>${leads.filter(fn).length}</b></button>`).join('');
     $$('#stats .stat-btn').forEach((b) => (b.onclick = () => { statFilter = b.dataset.f === statFilter ? 'all' : b.dataset.f; renderLeads(); }));
+    const pushable = rows.filter(notInCrm);
+    $('#crmBulk').innerHTML = tile[0] === 'nocrm' && pushable.length ? `<div class="box crm-bulk"><span>${pushable.length} verified client${pushable.length > 1 ? 's are' : ' is'} not in the CRM yet.</span><button class="btn primary sm" id="crmBulkBtn">Push ${pushable.length > 1 ? `all ${pushable.length}` : 'it'} to CRM</button></div>` : '';
+    if ($('#crmBulkBtn')) $('#crmBulkBtn').onclick = () => bulkPush(pushable.map((l) => l.id));
     $('#leadRows').innerHTML = rows.map((l) => `<tr class="row" data-id="${l.id}">
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
         <td><b>${esc(l.name)}</b><br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
@@ -297,7 +317,7 @@
         <span>Came via</span><b>${src}${d.source && d.source.role === 'channel_partner' ? ` <a class="lnk" data-user="${esc(d.source.code)}">View</a>` : ''}</b>
         <span>Assigned to</span><b><select id="assignSel" style="padding:6px 10px;width:auto"><option value="">Unassigned</option>${staff().map((u) => `<option value="${u.code}" ${d.assigned && d.assigned.code === u.code ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></b>
         ${l.crm_id ? `<span>CRM lead ID</span><b>${esc(l.crm_id)}</b>` : ''}
-        ${!l.crm_id && !l.is_internal && l.verified_at && (l.crm_push_status || isSuper()) ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Sent</span> <span class="small">${ago(l.crm_push_at)}</span>` : l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not sent</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : '<span class="small">Not sent yet</span>'}${isSuper() && l.crm_push_status !== 'sent' ? ` <button class="btn ghost xs" id="crmPush">Send now</button>` : ''}</b>` : ''}
+        ${!l.crm_id && !l.is_internal && l.verified_at ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Pushed</span> <span class="small">${ago(l.crm_push_at)}</span>` : `${l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not pushed</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : '<span class="small">Not in CRM yet</span>'} <button class="btn primary xs" id="crmPush">Push to CRM</button>`}</b>` : ''}
         ${l.invite_id ? `<span>Personal link</span><b><span class="linkbox"><input readonly value="${esc(siteUrl + '?i=' + l.invite_id)}"><button class="btn ghost xs" data-copy="${esc(siteUrl + '?i=' + l.invite_id)}">Copy link</button></span></b>` : ''}
         ${l.verified_at ? '' : '<span>WhatsApp</span><b><span class="tag tag-red">Not verified yet</span></b>'}
         ${l.email ? `<span>Email</span><b>${esc(l.email)}</b>` : ''}
@@ -362,9 +382,9 @@
     };
     if ($('#toClient')) $('#toClient').onclick = () => setInternal(false);
     if ($('#crmPush')) $('#crmPush').onclick = async (e) => {
-      e.target.disabled = true; e.target.textContent = 'Sending…';
-      try { const r = await api(`/api/admin/leads/${id}/crm-push`, { method: 'POST' }); toast(r.ok ? 'Sent to CRM' : (r.skipped || r.message || 'Not sent')); } catch (err) { toast(err.message); }
-      openLead(id);
+      e.target.disabled = true; e.target.textContent = 'Pushing…';
+      try { const r = await api(`/api/admin/leads/${id}/crm-push`, { method: 'POST' }); toast(r.ok ? (r.crmId ? `Pushed to CRM · Lead ID ${r.crmId}` : (r.skipped || 'Pushed to CRM')) : (r.skipped || r.message || 'Not pushed')); } catch (err) { toast(err.message); }
+      openLead(id); if (tab === 'clients') loadLeads();
     };
     $('#assignSel').onchange = async (e) => { await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ assigned_to: e.target.value }) }); toast('Assignment saved'); };
     $('#leadForm').onsubmit = async (e) => {
