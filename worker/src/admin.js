@@ -21,7 +21,7 @@ const LOGIN_ROLES = ['super_admin', 'sales'];
 const STATUSES = ['new', 'contacted', 'visit_booked', 'visited', 'negotiating', 'booked', 'lost'];
 const FU_KINDS = ['call', 'whatsapp', 'meeting', 'site_visit', 'other'];
 
-export async function adminRoute(request, env, url, p, m) {
+export async function adminRoute(request, env, url, p, m, ctx) {
   if (p === '/api/admin/otp/start' && m === 'POST') return staffOtpStart(request, env);
   if (p === '/api/admin/otp/verify' && m === 'POST') return staffOtpVerify(request, env);
 
@@ -60,7 +60,7 @@ export async function adminRoute(request, env, url, p, m) {
     if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
   }
-  if ((p === '/api/admin/leads' || p === '/api/admin/leads/import') && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : addLeads(request, env, me, log);
+  if ((p === '/api/admin/leads' || p === '/api/admin/leads/import') && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : addLeads(request, env, me, log, ctx);
   if (p === '/api/admin/integrations/whatsapp' && m === 'GET') return isSuper ? waSettings(env) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp' && m === 'POST') return isSuper ? saveWaSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const wm = p.match(/^\/api\/admin\/leads\/(\d+)\/whatsapp$/);

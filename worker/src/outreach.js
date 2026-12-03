@@ -1,4 +1,5 @@
 // Team outreach: add clients by hand or in bulk, and send them the project brief on WhatsApp (via Wati).
+import { pushLead } from './crm.js';
 import { json, bad, now, clean, readJson, normalisePhone, newShareId } from './lib.js';
 
 const WA_KEYS = ['wa_brief_template', 'wa_brief_name_param', 'wa_brief_link_param'];
@@ -17,7 +18,7 @@ async function pickAssignee(env, me, value) {
 
 // One or many clients. Name and WhatsApp number are required; email, notes and source are optional.
 // Numbers already in the list are skipped (never overwritten).
-export async function addLeads(request, env, me, log) {
+export async function addLeads(request, env, me, log, ctx) {
   const b = await readJson(request);
   const rows = (Array.isArray(b.leads) ? b.leads : [b]).slice(0, 500);
   if (!rows.length) return bad('Nothing to add.');
@@ -41,6 +42,8 @@ export async function addLeads(request, env, me, log) {
     created.push({ id, name, phone });
   }
   if (created.length) await log(env, me, 'add_lead', 'lead', created.length === 1 ? created[0].id : null, created.length === 1 ? 'Added a client' : `Imported ${created.length} clients`);
+  // When automatic CRM sending is on, new team-added clients go to the CRM too (in the background)
+  if (created.length && ctx?.waitUntil) ctx.waitUntil((async () => { for (const c of created) await pushLead(env, c.id).catch(() => {}); })());
   return json({ ok: true, created, existing, invalid });
 }
 

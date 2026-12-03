@@ -693,12 +693,12 @@
         <div class="btnrow"><button class="btn primary sm">Save</button></div>
       </form>
       <form class="box form" id="pushF"><h4>Send website leads to Reecosys CRM</h4>
-        <p class="small" style="margin:0 0 10px">Every visitor who verifies on WhatsApp for the first time is sent to the CRM automatically, with their source, campaign and Google Ads click ID. Leads that came from the CRM and team/test entries are never sent.
+        <p class="small" style="margin:0 0 10px">When automatic sending is on, every new client is sent to the CRM: visitors who verify on WhatsApp for the first time (with their source, campaign and Google Ads click ID) and clients the team adds or imports in the dashboard. Leads that came from the CRM and team/test entries are never sent.
         ${push.keySet ? `<br><b>Status:</b> ${push.enabled && push.project ? '<span class="tag tag-ok">On</span>' : '<span class="tag">Off</span>'} · key ••••${esc(push.keyHint)} · ${pst.sent || 0} sent${pst.failed ? ` · <span class="od">${pst.failed} failed</span>` : ''}` : ''}</p>
         <div class="grid2"><label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="${push.keySet ? 'Saved — leave blank to keep' : 'Paste the key from Reecosys'}"></label>
         <label>Project name <i>(exactly as in the CRM)</i><input name="project" value="${esc(push.project)}" placeholder="e.g. The Palm Unity"></label></div>
         <div class="grid2"><label>Sub-source<input name="subSource" value="${esc(push.subSource)}"></label>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:22px"><input type="checkbox" name="enabled" style="width:auto" ${push.enabled ? 'checked' : ''}> Send new verified leads automatically</label></div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:22px"><input type="checkbox" name="enabled" style="width:auto" ${push.enabled ? 'checked' : ''}> Send new clients automatically</label></div>
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button></div>
       </form>

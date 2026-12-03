@@ -56,7 +56,7 @@ async function route(request, env, ctx) {
   if (p === '/api/chat' && m === 'POST') return chat(request, env);
   if (p === '/api/request' && m === 'POST') return buyerRequest(request, env, ctx);
 
-  if (p.startsWith('/api/admin/')) return adminRoute(request, env, url, p, m);
+  if (p.startsWith('/api/admin/')) return adminRoute(request, env, url, p, m, ctx);
   if (p.startsWith('/api/crm/')) return crmRoute(request, env, url, p, m);
   if (p === '/api/invite' && m === 'POST') return inviteOpen(request, env);
   return bad('Not found', 404);
