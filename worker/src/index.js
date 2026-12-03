@@ -123,6 +123,7 @@ async function otpVerify(request, env, ctx) {
     await env.DB.prepare(
       `UPDATE leads SET name=?, profession=COALESCE(NULLIF(?,''),profession), last_ref=COALESCE(?,last_ref), first_ref=COALESCE(first_ref,?), referred_by=COALESCE(referred_by,?), share_id=COALESCE(share_id,?), last_seen=?, sessions=sessions+1, verified_at=COALESCE(verified_at,?), gclid=COALESCE(gclid,?) WHERE id=?`
     ).bind(info.name, info.profession || '', ref, ref, referrer, newShareId(), t, t, info.gclid || null, leadId).run();
+    await wake(env, leadId);
   } else {
     const r = await env.DB.prepare(
       'INSERT INTO leads (phone, name, profession, first_ref, last_ref, source, referred_by, share_id, created_at, last_seen, verified_at, gclid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
@@ -196,6 +197,7 @@ async function me(request, env) {
   const ref = (await resolveRef(env, clean(url.searchParams.get('ref'), 32))).sales || null;
   if (!lead.share_id) { lead.share_id = newShareId(); await env.DB.prepare('UPDATE leads SET share_id=? WHERE id=?').bind(lead.share_id, lead.id).run(); }
   const t = now();
+  await wake(env, lead.id);
   if (t - lead.last_seen > NEW_SESSION_GAP) {
     await env.DB.prepare('UPDATE leads SET sessions=sessions+1, last_seen=?, last_ref=COALESCE(?,last_ref) WHERE id=?').bind(t, ref, lead.id).run();
     await logEvents(env, lead.id, [{ type: 'session_start', target: ref || '' }]);
@@ -224,7 +226,15 @@ async function track(request, env) {
     .filter((e) => e.type !== 'dwell' || e.value >= 1);
   await logEvents(env, lead.id, events);
   await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(now(), lead.id).run();
+  if (events.length) await wake(env, lead.id);
   return json({ ok: true });
+}
+
+// A cold (P5) client is active on the page again: take them out of cold and back into "Follow-up overdue"
+async function wake(env, leadId) {
+  const t = now();
+  const r = await env.DB.prepare('UPDATE leads SET cold_at=NULL, reactivated_at=? WHERE id=? AND cold_at IS NOT NULL').bind(t, leadId).run();
+  if (r.meta?.changes) await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(leadId, 'reactivated', '', 0, t).run();
 }
 
 async function logEvents(env, leadId, events) {

@@ -36,6 +36,10 @@
     .form label.chk input { width: auto; }
     .list.mini { margin: 8px 0 4px; font-size: 12.5px; }
     .list.mini td, .list.mini th { padding: 5px 8px; }
+    .fu-box.due { border-color: #E3B4AE; background: #FDF5F4; }
+    .fu-box.cold { border-color: #B8CDE6; background: #F3F7FC; }
+    .fu-head { display: flex; align-items: center; gap: 8px; } .fu-head h4 { margin: 0; }
+    .fu-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fu-row input { width: auto; padding: 6px 10px; }
     .crm-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
     .stat-btn.on { background: var(--green, #2F4A3A); border-color: var(--green, #2F4A3A); color: #fff; }
     .stat-btn.on span { color: rgba(255,255,255,.8); }
@@ -45,7 +49,7 @@
     .list tr.row { cursor: pointer; }
     .list tr.row:hover { background: #FBF9F5; }
     .pri { display: inline-block; min-width: 30px; text-align: center; font-weight: 600; font-size: 12px; padding: 3px 8px; border-radius: 99px; }
-    .P0 { background: #B3261E; color: #fff; } .P1 { background: #E8833A; color: #fff; } .P2 { background: #F2D48A; } .P3 { background: #E4E8E2; } .P4 { background: #F1F1EF; color: #888; }
+    .P0 { background: #B3261E; color: #fff; } .P1 { background: #E8833A; color: #fff; } .P2 { background: #F2D48A; } .P3 { background: #E4E8E2; } .P4 { background: #F1F1EF; color: #888; } .P5 { background: #2F6FB5; color: #fff; }
     .bar { height: 6px; background: var(--line); border-radius: 9px; width: 70px; display: inline-block; vertical-align: middle; margin-left: 6px; overflow: hidden; }
     .bar i { display: block; height: 100%; background: var(--green); }
     .tag { font-size: 11px; background: var(--sand-soft); color: #7A5B23; padding: 2px 8px; border-radius: 99px; margin: 0 4px 2px 0; white-space: nowrap; display: inline-block; }
@@ -232,6 +236,6 @@ a.btn{text-decoration:none}
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="../config.js?v=28"></script>
-  <script src="admin.js?v=38"></script>
+  <script src="admin.js?v=39"></script>
 </body>
 </html>

@@ -60,6 +60,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
   }
+  if (p === '/api/admin/leads/followed-up' && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : bulkFollowedUp(request, env, me);
   if ((p === '/api/admin/leads' || p === '/api/admin/leads/import') && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : addLeads(request, env, me, log, ctx);
   if (p === '/api/admin/integrations/whatsapp' && m === 'GET') return isSuper ? waSettings(env) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp' && m === 'POST') return isSuper ? saveWaSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
@@ -259,7 +260,8 @@ async function listLeads(env, me, url) {
   const out = leads.map((l) => {
     const s = scoreLead(l, agg[l.id] || [], (chats[l.id] || [{ n: 0 }])[0].n, reqs[l.id] || []);
     const open = (reqs[l.id] || []).filter((r) => !r.handled).map((r) => r.kind);
-    return { ...l, score: s.score, priority: s.priority, openRequests: open, questions: (chats[l.id] || [{ n: 0 }])[0].n, overdue: !!(l.next_followup && l.next_followup < t) };
+    const due = needsFollowUp(l);
+    return { ...l, score: s.score, priority: l.cold_at ? 'P5' : s.priority, openRequests: open, questions: (chats[l.id] || [{ n: 0 }])[0].n, needs_followup: due, overdue: !l.cold_at && (due || !!(l.next_followup && l.next_followup < t)) };
   });
   out.sort((a, b) => b.score - a.score || b.last_seen - a.last_seen);
   return json({ leads: out });
@@ -310,6 +312,9 @@ async function leadDetail(env, me, id) {
     ...staffLog.map((x) => ({ type: 'staff', target: `${x.user_name || 'Team'}: ${x.detail || x.action}`, ts: x.ts })),
   ].sort((a, b) => b.ts - a.ts).slice(0, 300);
   const s = scoreLead(lead, agg, chats.filter((c) => c.role === 'user').length, requests);
+  if (lead.cold_at) s.priority = 'P5';
+  if (lead.followed_up_by) lead.followed_up_name = (await env.DB.prepare('SELECT name FROM salespeople WHERE code=?').bind(lead.followed_up_by).first())?.name || lead.followed_up_by;
+  lead.needs_followup = needsFollowUp(lead);
   return json({ lead, ...s, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests) });
 }
 
@@ -329,6 +334,24 @@ function openingLine(lead, s, chats, requests) {
   return `Hi ${first}, this is from The Palm Unity. Thanks for checking out the project — what kind of home are you looking for?`;
 }
 
+// Website inquiries wait in "Follow-up overdue" until someone marks a follow-up;
+// a cold client who comes back to the page goes back in.
+const needsFollowUp = (l) => !l.cold_at && !!l.verified_at && (!l.followed_up_at || (!!l.reactivated_at && l.reactivated_at > l.followed_up_at));
+
+async function markFollowedUp(env, me, id, at) {
+  await env.DB.prepare('UPDATE leads SET followed_up_at=?, followed_up_by=? WHERE id=?').bind(at, me.code, id).run();
+  await log(env, me, 'followed_up', 'lead', id, `Marked followed up (${new Date((at + 19800) * 1000).toISOString().slice(0, 16).replace('T', ' ')})`);
+}
+const followAt = (v) => { const n = Number(v); const t = now(); return n > 1e9 && n <= t + 300 ? Math.floor(n) : t; };
+
+async function bulkFollowedUp(request, env, me) {
+  const b = await readJson(request);
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x) => x > 0).slice(0, 500);
+  const at = followAt(b.at);
+  for (const id of ids) await markFollowedUp(env, me, id, at);
+  return json({ ok: true, count: ids.length });
+}
+
 async function updateLead(request, env, me, id) {
   const lead = await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(id).first();
   if (!lead) return bad('Client not found', 404);
@@ -346,6 +369,11 @@ async function updateLead(request, env, me, id) {
   }
   let internal = lead.internal;
   if (b.internal !== undefined) internal = b.internal ? 1 : -1;
+  if (b.followed_up) await markFollowedUp(env, me, id, followAt(b.followed_up));
+  if (b.cold !== undefined && !!b.cold !== !!lead.cold_at) {
+    await env.DB.prepare('UPDATE leads SET cold_at=? WHERE id=?').bind(b.cold ? now() : null, id).run();
+    await log(env, me, b.cold ? 'cold' : 'uncold', 'lead', id, b.cold ? 'Marked as cold (P5)' : 'Taken out of cold');
+  }
   await env.DB.prepare('UPDATE leads SET status=?, notes=?, assigned_to=?, internal=? WHERE id=?').bind(status, notes, assigned, internal, id).run();
   if (b.internal !== undefined && internal !== lead.internal) await log(env, me, internal === 1 ? 'mark_internal' : 'mark_client', 'lead', id, internal === 1 ? 'Marked as team / test entry' : 'Moved back to clients');
   if (status !== lead.status) await log(env, me, 'status', 'lead', id, `Status → ${status.replace('_', ' ')}`);

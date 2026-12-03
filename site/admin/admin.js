@@ -17,6 +17,7 @@
   const when = (t) => (t ? new Date(t * 1000).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
   const day = (t) => new Date(t * 1000).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   const time = (t) => new Date(t * 1000).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   const toast = (m) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
   const isSuper = () => me && me.role === 'super_admin';
   // datetime-local helpers (local time)
@@ -220,7 +221,7 @@
     $('#view').innerHTML = `<div class="toolbar"><div class="left">
         <input id="q" placeholder="Search name or number" />
         <select id="fScope"><option value="all">All clients</option><option value="mine">My clients</option><option value="partners">Via channel partners</option><option value="unassigned">Unassigned</option><option value="internal">Team & test entries (hidden)</option>${staff().map((u) => `<option value="user:${u.code}">${esc(u.name)}'s clients</option>`).join('')}${partners().map((u) => `<option value="user:${u.code}">Via ${esc(u.name)}</option>`).join('')}</select>
-        <select id="fPri"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
+        <select id="fPri"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option></select>
         <select id="fStatus"><option value="">All statuses</option>${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       </div><div class="btnrow tb-actions"><button class="btn primary sm" id="addClient" aria-label="Add client">＋<span class="t-full"> Add client</span></button><button class="btn ghost sm" id="importClients" aria-label="Import clients">⇪<span class="t-full"> Import</span></button><button class="btn ghost sm" id="refresh" aria-label="Refresh">↻<span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
       <div class="stats" id="stats"></div>
@@ -374,20 +375,28 @@
       ['cp', 'Via channel partners', (l) => l.source_user_role === 'channel_partner'],
       ['ref', 'Via family/friends', (l) => !!l.referred_by],
       ['nocrm', 'Not in CRM', notInCrm],
+      ['cold', 'Cold (P5)', (l) => !!l.cold_at],
     ];
     const tile = TILES.find((t) => t[0] === statFilter) || TILES[0];
-    const rows = leads.filter((l) => (!q || l.name.toLowerCase().includes(q) || l.phone.includes(q)) && (!pr || l.priority === pr) && (!st || l.status === st) && tile[2](l));
-    $('#stats').innerHTML = TILES.map(([key, label, fn]) => `<button type="button" class="stat stat-btn${key === tile[0] ? ' on' : ''}" data-f="${key}" aria-pressed="${key === tile[0]}"><span>${label}</span><b>${leads.filter(fn).length}</b></button>`).join('');
+    const inTile = (key, l, fn) => (key === 'cold' ? fn(l) : !l.cold_at && fn(l));
+    const rows = leads.filter((l) => inTile(tile[0], l, tile[2]) && (!q || l.name.toLowerCase().includes(q) || l.phone.includes(q)) && (!pr || l.priority === pr) && (!st || l.status === st) && true);
+    $('#stats').innerHTML = TILES.map(([key, label, fn]) => `<button type="button" class="stat stat-btn${key === tile[0] ? ' on' : ''}" data-f="${key}" aria-pressed="${key === tile[0]}"><span>${label}</span><b>${leads.filter((l) => inTile(key, l, fn)).length}</b></button>`).join('');
     $$('#stats .stat-btn').forEach((b) => (b.onclick = () => { statFilter = b.dataset.f === statFilter ? 'all' : b.dataset.f; renderLeads(); }));
     const pushable = rows.filter(notInCrm);
-    $('#crmBulk').innerHTML = tile[0] === 'nocrm' && pushable.length ? `<div class="box crm-bulk"><span>${pushable.length} verified client${pushable.length > 1 ? 's are' : ' is'} not in the CRM yet.</span><button class="btn primary sm" id="crmBulkBtn">Push ${pushable.length > 1 ? `all ${pushable.length}` : 'it'} to CRM</button></div>` : '';
+    const dueRows = rows.filter((l) => l.needs_followup);
+    $('#crmBulk').innerHTML = tile[0] === 'overdue' && dueRows.length > 1 ? `<div class="box crm-bulk"><span>${dueRows.length} website inquir${dueRows.length > 1 ? 'ies' : 'y'} not marked as followed up.</span><button class="btn ghost sm" id="fuBulkBtn">Mark all ${dueRows.length} as followed up</button></div>` : tile[0] === 'nocrm' && pushable.length ? `<div class="box crm-bulk"><span>${pushable.length} verified client${pushable.length > 1 ? 's are' : ' is'} not in the CRM yet.</span><button class="btn primary sm" id="crmBulkBtn">Push ${pushable.length > 1 ? `all ${pushable.length}` : 'it'} to CRM</button></div>` : '';
+    if ($('#fuBulkBtn')) $('#fuBulkBtn').onclick = async () => {
+      if (!confirm(`Mark ${dueRows.length} clients as followed up now? Only do this if they've all been followed up in the CRM.`)) return;
+      await api('/api/admin/leads/followed-up', { method: 'POST', body: JSON.stringify({ ids: dueRows.map((l) => l.id) }) });
+      toast(`Marked ${dueRows.length} as followed up`); loadLeads();
+    };
     if ($('#crmBulkBtn')) $('#crmBulkBtn').onclick = () => bulkPush(pushable.map((l) => l.id));
     const signals = (l) => `${l.wa_sent_at ? '<span class="tag tag-ok">Brief sent</span>' : ''}${l.openRequests.map((r) => `<span class="tag">${r === 'site_visit' ? 'Wants visit' : 'Callback'}</span>`).join('')}${l.sessions > 1 ? `<span class="tag">${l.sessions} visits</span>` : ''}${l.questions ? `<span class="tag">${l.questions} questions</span>` : ''}${l.referrals ? `<span class="tag tag-share">Brought ${l.referrals}</span>` : l.link_opens ? `<span class="tag tag-share">Shared · ${l.link_opens} opened</span>` : ''}`;
     $('#leadRows').innerHTML = rows.map((l) => { const sig = signals(l); return `<tr class="row" data-id="${l.id}">
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
         <td><b>${esc(l.name)}</b><br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
-          <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
-        <td class="hide-m">${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Added by the team') : 'Direct'}</span>`}</td>
+          <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
+        <td class="hide-m">${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Added by the team') : 'Direct'}</span>`}</td>
         <td class="hide-m">${sig}</td>
         <td class="hide-m">${STATUSES[l.status] || l.status}</td>
         <td class="hide-m small">${l.next_followup ? `<span class="${l.overdue ? 'tag tag-red' : ''}">${when(l.next_followup)}</span>` : '<span class="tag tag-red" style="background:#F1F1EF;color:#888">None planned</span>'}</td>
@@ -403,7 +412,7 @@
       arrived_via: `Received the link from ${e.target}`, share_open: 'Someone opened the link they shared (not verified yet)', share_open_verified: `${e.target} opened the link they shared`,
       referral_verified: `${e.target} verified via their link`, session_start: 'Opened the page', floorplan_open: `Opened floor plan: ${e.target}`, brochure_open: 'Opened the brochure',
       gallery_open: 'Viewed a photo', walkthrough_play: 'Played the walkthrough', cta: e.target === 'share' ? 'Tapped Share' : `Tapped ${e.target}`,
-      crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
+      crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, reactivated: 'Active again — moved out of cold', wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
     }[e.type] || e.type);
     const wa = `https://wa.me/91${l.phone}?text=${encodeURIComponent(d.openingLine)}`;
     const t = Date.now() / 1000;
@@ -418,6 +427,12 @@
         <a class="btn ghost sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
       </div>
       ${l.is_internal ? `<div class="box internal-note"><b>Hidden from the client list</b><p class="small" style="margin:4px 0 8px">${l.staff_match && l.internal !== 1 ? `This number belongs to ${esc(l.staff_match)} on the team, so it's treated as a team entry.` : 'Marked as a team member or test entry.'}</p><button class="btn ghost xs" id="toClient">Move back to clients</button></div>` : ''}
+      ${l.is_internal ? '' : `<div class="box fu-box${l.needs_followup ? ' due' : ''}${l.cold_at ? ' cold' : ''}">
+        <div class="fu-head"><h4>Follow-up</h4>${l.cold_at ? `<span class="pri P5">P5</span> <span class="small">Cold since ${when(l.cold_at)}</span>` : l.needs_followup ? '<span class="tag tag-red">Follow-up overdue</span>' : ''}</div>
+        <p class="small" style="margin:4px 0 10px">${l.followed_up_at ? `Last followed up <b>${when(l.followed_up_at)}</b>${l.followed_up_name ? ` by ${esc(l.followed_up_name)}` : ''}.` : 'Not marked as followed up yet.'}${l.reactivated_at && l.followed_up_at && l.reactivated_at > l.followed_up_at ? ' Came back to the page after that.' : ''}</p>
+        <div class="fu-row"><input type="datetime-local" id="fuAt" value="${localNow()}" max="${localNow()}"><button class="btn primary xs" id="fuMark">Mark followed up</button>
+        <button class="btn ghost xs" id="coldBtn">${l.cold_at ? 'Remove from cold' : 'Mark as cold (P5)'}</button></div>
+      </div>`}
       <div class="box opening"><h4>Suggested opening line</h4>${esc(d.openingLine)}</div>
       <div class="kv">
         <span>Came via</span><b>${src}${d.source && d.source.role === 'channel_partner' ? ` <a class="lnk" data-user="${esc(d.source.code)}">View</a>` : ''}</b>
@@ -488,6 +503,15 @@
       };
     };
     if ($('#toClient')) $('#toClient').onclick = () => setInternal(false);
+    if ($('#fuMark')) $('#fuMark').onclick = async () => {
+      const v = $('#fuAt').value, at = v ? Math.floor(new Date(v).getTime() / 1000) : Math.floor(Date.now() / 1000);
+      await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ followed_up: at }) });
+      toast('Follow-up recorded'); openLead(id); if (tab === 'clients') loadLeads();
+    };
+    if ($('#coldBtn')) $('#coldBtn').onclick = async () => {
+      await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ cold: !l.cold_at }) });
+      toast(l.cold_at ? 'Moved out of cold' : 'Moved to cold (P5)'); openLead(id); if (tab === 'clients') loadLeads();
+    };
     if ($('#waBrief')) $('#waBrief').onclick = async (e) => {
       if (l.wa_sent_at && !confirm(`The brief was already sent ${ago(l.wa_sent_at)}. Send it again?`)) return;
       e.target.disabled = true; e.target.textContent = 'Sending…';
