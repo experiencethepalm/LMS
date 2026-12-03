@@ -222,7 +222,7 @@
         <select id="fScope"><option value="all">All clients</option><option value="mine">My clients</option><option value="partners">Via channel partners</option><option value="unassigned">Unassigned</option><option value="internal">Team & test entries (hidden)</option>${staff().map((u) => `<option value="user:${u.code}">${esc(u.name)}'s clients</option>`).join('')}${partners().map((u) => `<option value="user:${u.code}">Via ${esc(u.name)}</option>`).join('')}</select>
         <select id="fPri"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
         <select id="fStatus"><option value="">All statuses</option>${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-      </div><div class="btnrow tb-actions"><button class="btn ghost sm" id="refresh" aria-label="Refresh">↻<span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
+      </div><div class="btnrow tb-actions"><button class="btn primary sm" id="addClient" aria-label="Add client">＋<span class="t-full"> Add client</span></button><button class="btn ghost sm" id="importClients" aria-label="Import clients">⇪<span class="t-full"> Import</span></button><button class="btn ghost sm" id="refresh" aria-label="Refresh">↻<span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
       <div class="stats" id="stats"></div>
       <div id="crmBulk"></div>
       <table class="list"><thead><tr><th>Priority</th><th>Client</th><th class="hide-m">Came via</th><th class="hide-m">Signals</th><th class="hide-m">Status</th><th class="hide-m">Next follow-up</th></tr></thead><tbody id="leadRows"></tbody></table>`;
@@ -230,6 +230,8 @@
     ['#q', '#fPri', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderLeads));
     $('#fScope').onchange = (e) => { clientScope = e.target.value; loadLeads(); };
     $('#refresh').onclick = loadLeads;
+    $('#addClient').onclick = addClientForm;
+    $('#importClients').onclick = importForm;
     $('#exportCsv').onclick = async () => {
       const res = await fetch(C.API_BASE + '/api/admin/export.csv', { headers: { authorization: `Bearer ${token}` } });
       const url = URL.createObjectURL(await res.blob()); const a = document.createElement('a'); a.href = url; a.download = 'unity-clients.csv'; a.click();
@@ -242,7 +244,110 @@
     window.__leads = d.leads; renderLeads();
   }
   // Verified clients who aren't in the CRM yet (didn't come from it and haven't been pushed)
-  const notInCrm = (l) => !!l.verified_at && !l.crm_id && l.crm_push_status !== 'sent';
+  const notInCrm = (l) => !!(l.verified_at || l.added_by) && !l.crm_id && l.crm_push_status !== 'sent';
+  // ---------- Add / import clients ----------
+  const assignField = () => isSuper() ? `<label>Assign to<select name="assigned_to"><option value="">Unassigned</option>${staff().map((u) => `<option value="${u.code}">${esc(u.name)}</option>`).join('')}</select></label>` : '';
+  function addClientForm() {
+    drawer(`<div style="display:flex;justify-content:space-between;align-items:start"><h2>Add a client</h2><button class="icon-btn" data-close>✕</button></div>
+      <form class="form" id="acForm">
+        <label>Name *<input name="name" required maxlength="80" autocomplete="off"></label>
+        <label>WhatsApp number *<input name="phone" required inputmode="tel" placeholder="10-digit mobile" autocomplete="off"></label>
+        <label>Email<input name="email" type="email" autocomplete="off"></label>
+        <label>Source<input name="source" placeholder="e.g. Walk-in, Newspaper ad, Reference"></label>
+        <label>Notes<textarea name="notes" rows="3"></textarea></label>
+        ${assignField()}
+        <label class="chk"><input type="checkbox" name="send" checked> Send the project brief on WhatsApp now</label>
+        <p class="error"></p>
+        <div class="btnrow"><button class="btn primary sm">Add client</button></div>
+      </form>`);
+    $('#acForm').onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target, v = (n) => f.elements[n] ? f.elements[n].value : '';
+      $('.error', f).textContent = '';
+      try {
+        const r = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), source: v('source'), notes: v('notes'), assigned_to: v('assigned_to') }) });
+        if (r.invalid.length) { $('.error', f).textContent = r.invalid[0].reason; return; }
+        if (r.existing.length) { toast(`Already in the list as ${r.existing[0].name}`); openLead(r.existing[0].id); return; }
+        const id = r.created[0].id;
+        if (f.elements.send.checked) {
+          const w = await api(`/api/admin/leads/${id}/whatsapp`, { method: 'POST' }).catch((err) => ({ message: err.message }));
+          toast(w.ok ? 'Client added · brief sent on WhatsApp' : `Client added · WhatsApp not sent: ${w.skipped || w.message}`);
+        } else toast('Client added');
+        loadLeads(); openLead(id);
+      } catch (err) { $('.error', f).textContent = err.message; }
+    };
+  }
+
+  // CSV or rows pasted from Excel / Google Sheets → [{name, phone, email, source, notes}]
+  function parseRows(text) {
+    const t = text.replace(/\r\n?/g, '\n').trim();
+    if (!t) return [];
+    const first = t.split('\n')[0], delim = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"' && !cell) q = true;
+      else if (c === delim) { row.push(cell.trim()); cell = ''; }
+      else if (c === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    row.push(cell.trim()); rows.push(row);
+    const data = rows.filter((r) => r.some((c) => c));
+    const head = data[0].map((h) => h.toLowerCase());
+    const find = (re) => head.findIndex((h) => re.test(h));
+    let col = { name: find(/name/), phone: find(/whats|phone|mobile|contact|number|no\.?$/), email: find(/mail/), source: find(/source/), notes: find(/note|remark|comment/) };
+    if (col.name >= 0 && col.phone >= 0) data.shift();
+    else col = { name: 0, phone: 1, email: 2, source: -1, notes: 3 };
+    const get = (r, i) => (i >= 0 ? r[i] || '' : '');
+    return data.map((r) => ({ name: get(r, col.name), phone: get(r, col.phone), email: get(r, col.email), source: get(r, col.source), notes: get(r, col.notes) }));
+  }
+  function importForm() {
+    drawer(`<div style="display:flex;justify-content:space-between;align-items:start"><h2>Import clients</h2><button class="icon-btn" data-close>✕</button></div>
+      <p class="small">Upload a CSV file, or copy the rows from Excel / Google Sheets and paste them below. Columns: <b>Name</b> and <b>WhatsApp number</b> (required), then Email, Source, Notes (optional). A header row is fine. Numbers already in the list are skipped.</p>
+      <div class="form">
+        <label>CSV file<input type="file" id="impFile" accept=".csv,.txt,text/csv"></label>
+        <label>…or paste rows<textarea id="impText" rows="7" placeholder="Name, WhatsApp number, Email&#10;Rahul Shah, 9876543210, rahul@example.com"></textarea></label>
+        <div id="impPrev" class="small"></div>
+        ${assignField().replace('name="assigned_to"', 'id="impAssign"')}
+        <label class="chk"><input type="checkbox" id="impSend"> Also send the project brief on WhatsApp to everyone imported</label>
+        <p class="error" id="impErr"></p>
+        <div class="btnrow"><button class="btn primary sm" id="impGo" disabled>Import</button></div>
+        <div id="impRes"></div>
+      </div>`);
+    let rows = [];
+    const preview = () => {
+      rows = parseRows($('#impText').value);
+      const ok = rows.filter((r) => r.name && r.phone.replace(/\D/g, '').length >= 10);
+      $('#impPrev').innerHTML = rows.length ? `<b>${rows.length} row${rows.length > 1 ? 's' : ''} found</b>${ok.length < rows.length ? ` · ${rows.length - ok.length} look incomplete` : ''}<table class="list mini"><tr><th>Name</th><th>Number</th><th>Email</th></tr>${rows.slice(0, 5).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td></tr>`).join('')}</table>${rows.length > 5 ? `<span>…and ${rows.length - 5} more</span>` : ''}` : '';
+      $('#impGo').disabled = !rows.length; $('#impGo').textContent = rows.length ? `Import ${rows.length} client${rows.length > 1 ? 's' : ''}` : 'Import';
+    };
+    $('#impText').oninput = preview;
+    $('#impFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (/\.xlsx?$/i.test(f.name)) { $('#impErr').textContent = 'Please save the sheet as CSV first (File → Save as → CSV), or copy-paste the rows.'; return; } $('#impText').value = await f.text(); preview(); };
+    $('#impGo').onclick = async () => {
+      if (rows.length > 500) { $('#impErr').textContent = 'Please import up to 500 clients at a time.'; return; }
+      $('#impErr').textContent = ''; $('#impGo').disabled = true; $('#impGo').textContent = 'Importing…';
+      try {
+        const r = await api('/api/admin/leads/import', { method: 'POST', body: JSON.stringify({ leads: rows, assigned_to: $('#impAssign') ? $('#impAssign').value : '' }) });
+        let sent = 0, failed = 0, stop = '';
+        if ($('#impSend').checked && r.created.length) {
+          const ids = r.created.map((c) => c.id);
+          for (let i = 0; i < ids.length && !stop; i += 10) {
+            $('#impGo').textContent = `Sending WhatsApp… ${i}/${ids.length}`;
+            const w = await api('/api/admin/whatsapp-bulk', { method: 'POST', body: JSON.stringify({ ids: ids.slice(i, i + 10) }) }).catch((err) => ({ results: [], error: err.message }));
+            if (w.error) stop = w.error;
+            w.results.forEach((x) => { if (x.ok) sent++; else if (x.skipped === 'WhatsApp message not set up yet') stop = 'the WhatsApp message isn’t set up yet (super admin → CRM integration)'; else failed++; });
+          }
+        }
+        $('#impGo').textContent = 'Done';
+        $('#impRes').innerHTML = `<div class="box"><b>${r.created.length} added</b>${r.existing.length ? ` · ${r.existing.length} already in the list` : ''}${r.invalid.length ? ` · <span class="od">${r.invalid.length} skipped</span>` : ''}
+          ${$('#impSend').checked && r.created.length ? `<br>WhatsApp brief: ${sent} sent${failed ? ` · <span class="od">${failed} failed</span>` : ''}${stop ? ` · <span class="od">stopped: ${esc(stop)}</span>` : ''}` : ''}
+          ${r.invalid.length ? `<p class="small" style="margin:8px 0 0">Skipped rows:<br>${r.invalid.slice(0, 20).map((x) => `Row ${x.row}: ${esc(x.name || '—')} ${esc(x.phone)} — ${esc(x.reason)}`).join('<br>')}</p>` : ''}
+          ${r.existing.length ? `<p class="small" style="margin:8px 0 0">Already in the list: ${r.existing.slice(0, 20).map((x) => esc(x.name)).join(', ')}${r.existing.length > 20 ? '…' : ''}</p>` : ''}</div>`;
+        loadLeads();
+      } catch (err) { $('#impErr').textContent = err.message; $('#impGo').disabled = false; $('#impGo').textContent = 'Try again'; }
+    };
+  }
+
   async function bulkPush(ids) {
     if (!confirm(`Push ${ids.length} client${ids.length > 1 ? 's' : ''} to the Reecosys CRM?`)) return;
     const btn = $('#crmBulkBtn'); let sent = 0, failed = 0, stop = '';
@@ -277,12 +382,12 @@
     const pushable = rows.filter(notInCrm);
     $('#crmBulk').innerHTML = tile[0] === 'nocrm' && pushable.length ? `<div class="box crm-bulk"><span>${pushable.length} verified client${pushable.length > 1 ? 's are' : ' is'} not in the CRM yet.</span><button class="btn primary sm" id="crmBulkBtn">Push ${pushable.length > 1 ? `all ${pushable.length}` : 'it'} to CRM</button></div>` : '';
     if ($('#crmBulkBtn')) $('#crmBulkBtn').onclick = () => bulkPush(pushable.map((l) => l.id));
-    const signals = (l) => `${l.openRequests.map((r) => `<span class="tag">${r === 'site_visit' ? 'Wants visit' : 'Callback'}</span>`).join('')}${l.sessions > 1 ? `<span class="tag">${l.sessions} visits</span>` : ''}${l.questions ? `<span class="tag">${l.questions} questions</span>` : ''}${l.referrals ? `<span class="tag tag-share">Brought ${l.referrals}</span>` : l.link_opens ? `<span class="tag tag-share">Shared · ${l.link_opens} opened</span>` : ''}`;
+    const signals = (l) => `${l.wa_sent_at ? '<span class="tag tag-ok">Brief sent</span>' : ''}${l.openRequests.map((r) => `<span class="tag">${r === 'site_visit' ? 'Wants visit' : 'Callback'}</span>`).join('')}${l.sessions > 1 ? `<span class="tag">${l.sessions} visits</span>` : ''}${l.questions ? `<span class="tag">${l.questions} questions</span>` : ''}${l.referrals ? `<span class="tag tag-share">Brought ${l.referrals}</span>` : l.link_opens ? `<span class="tag tag-share">Shared · ${l.link_opens} opened</span>` : ''}`;
     $('#leadRows').innerHTML = rows.map((l) => { const sig = signals(l); return `<tr class="row" data-id="${l.id}">
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
         <td><b>${esc(l.name)}</b><br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
-          <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : '<span class="od">Not verified yet</span>'}${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
-        <td class="hide-m">${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.verified_at ? '' : '<span class="tag tag-red">Not verified yet</span>'}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : '<span class="small">Direct</span>'}</td>
+          <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
+        <td class="hide-m">${l.crm_id ? `<span class="tag">CRM ${esc(l.crm_id)}</span>` : ''}${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Added by the team') : 'Direct'}</span>`}</td>
         <td class="hide-m">${sig}</td>
         <td class="hide-m">${STATUSES[l.status] || l.status}</td>
         <td class="hide-m small">${l.next_followup ? `<span class="${l.overdue ? 'tag tag-red' : ''}">${when(l.next_followup)}</span>` : '<span class="tag tag-red" style="background:#F1F1EF;color:#888">None planned</span>'}</td>
@@ -298,11 +403,11 @@
       arrived_via: `Received the link from ${e.target}`, share_open: 'Someone opened the link they shared (not verified yet)', share_open_verified: `${e.target} opened the link they shared`,
       referral_verified: `${e.target} verified via their link`, session_start: 'Opened the page', floorplan_open: `Opened floor plan: ${e.target}`, brochure_open: 'Opened the brochure',
       gallery_open: 'Viewed a photo', walkthrough_play: 'Played the walkthrough', cta: e.target === 'share' ? 'Tapped Share' : `Tapped ${e.target}`,
-      crm_created: 'Added from the CRM', invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
+      crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
     }[e.type] || e.type);
     const wa = `https://wa.me/91${l.phone}?text=${encodeURIComponent(d.openingLine)}`;
     const t = Date.now() / 1000;
-    const src = d.source ? `${esc(d.source.name)} <span class="role ${d.source.role || 'sales'}">${ROLES[d.source.role || 'sales']}</span>${d.source.company ? ` · ${esc(d.source.company)}` : ''}` : (d.network.referrer ? 'Family/friend link' : 'Direct');
+    const src = d.source ? `${esc(d.source.name)} <span class="role ${d.source.role || 'sales'}">${ROLES[d.source.role || 'sales']}</span>${d.source.company ? ` · ${esc(d.source.company)}` : ''}` : (d.network.referrer ? 'Family/friend link' : l.added_by ? esc(l.source || 'Added by the team') : 'Direct');
     drawer(`
       <div style="display:flex;justify-content:space-between;align-items:start">
         <div><span class="pri ${d.priority}">${d.priority}</span> <span class="small">Score ${d.score}/100</span><h2>${esc(l.name)}</h2></div>
@@ -318,12 +423,13 @@
         <span>Came via</span><b>${src}${d.source && d.source.role === 'channel_partner' ? ` <a class="lnk" data-user="${esc(d.source.code)}">View</a>` : ''}</b>
         <span>Assigned to</span><b><select id="assignSel" style="padding:6px 10px;width:auto"><option value="">Unassigned</option>${staff().map((u) => `<option value="${u.code}" ${d.assigned && d.assigned.code === u.code ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></b>
         ${l.crm_id ? `<span>CRM lead ID</span><b>${esc(l.crm_id)}</b>` : ''}
-        ${!l.crm_id && !l.is_internal && l.verified_at ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Pushed</span> <span class="small">${ago(l.crm_push_at)}</span>` : `${l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not pushed</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : '<span class="small">Not in CRM yet</span>'} <button class="btn primary xs" id="crmPush">Push to CRM</button>`}</b>` : ''}
+        ${!l.is_internal ? `<span>WhatsApp brief</span><b>${l.wa_sent_at ? `<span class="tag tag-ok">Sent</span> <span class="small">${ago(l.wa_sent_at)}</span> ` : ''}<button class="btn ${l.wa_sent_at ? 'ghost' : 'primary'} xs" id="waBrief">${l.wa_sent_at ? 'Send again' : 'Send project brief'}</button></b>` : ''}
+        ${!l.crm_id && !l.is_internal && (l.verified_at || l.added_by) ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Pushed</span> <span class="small">${ago(l.crm_push_at)}</span>` : `${l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not pushed</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : '<span class="small">Not in CRM yet</span>'} <button class="btn primary xs" id="crmPush">Push to CRM</button>`}</b>` : ''}
         ${l.invite_id ? `<span>Personal link</span><b><span class="linkbox"><input readonly value="${esc(siteUrl + '?i=' + l.invite_id)}"><button class="btn ghost xs" data-copy="${esc(siteUrl + '?i=' + l.invite_id)}">Copy link</button></span></b>` : ''}
         ${l.verified_at ? '' : '<span>WhatsApp</span><b><span class="tag tag-red">Not verified yet</span></b>'}
         ${l.email ? `<span>Email</span><b>${esc(l.email)}</b>` : ''}
         <span>Profession</span><b>${esc(l.profession || '—')}</b>
-        <span>First verified</span><b>${when(l.created_at)}</b>
+        <span>${l.added_by && !l.verified_at ? 'Added' : 'First verified'}</span><b>${when(l.created_at)}</b>
         <span>Visits</span><b>${l.sessions} · last ${ago(l.last_seen)}</b>
       </div>
       <div class="box"><h4>Follow-ups <button class="btn ghost xs" id="addFu">+ Add</button></h4><div id="fuNewLead"></div>
@@ -382,6 +488,12 @@
       };
     };
     if ($('#toClient')) $('#toClient').onclick = () => setInternal(false);
+    if ($('#waBrief')) $('#waBrief').onclick = async (e) => {
+      if (l.wa_sent_at && !confirm(`The brief was already sent ${ago(l.wa_sent_at)}. Send it again?`)) return;
+      e.target.disabled = true; e.target.textContent = 'Sending…';
+      try { const r = await api(`/api/admin/leads/${id}/whatsapp`, { method: 'POST' }); toast(r.ok ? 'Project brief sent on WhatsApp' : (r.skipped || r.message || 'Not sent')); } catch (err) { toast(err.message); }
+      openLead(id); if (tab === 'clients') loadLeads();
+    };
     if ($('#crmPush')) $('#crmPush').onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = 'Pushing…';
       try { const r = await api(`/api/admin/leads/${id}/crm-push`, { method: 'POST' }); toast(r.ok ? (r.crmId ? `Pushed to CRM · Lead ID ${r.crmId}` : (r.skipped || 'Pushed to CRM')) : (r.skipped || r.message || 'Not pushed')); } catch (err) { toast(err.message); }
@@ -565,13 +677,22 @@
 
   // ---------- CRM integration (super admin) ----------
   async function viewIntegrations() {
-    const [d, pu] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push')]);
-    const push = pu.push;
+    const [d, pu, wr] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp')]);
+    const push = pu.push, wa = wr.wa;
     const base = C.API_BASE;
     const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: 'Facebook ads', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
     const reply = JSON.stringify({ ok: true, result: 'created', crm_id: 'CRM-10234', lead_id: 128, link: siteUrl + '?i=k7m2qx' }, null, 2);
     const pst = push.stats || {};
-    $('#view').innerHTML = `<form class="box form" id="pushF"><h4>Send website leads to Reecosys CRM</h4>
+    $('#view').innerHTML = `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
+        <p class="small" style="margin:0 0 10px">Used by the “Send project brief” button. It sends your approved Wati template with the client's first name and their personal link to unity.thepalm.in (their visits are then tracked against them).
+        <br><b>Status:</b> ${wa.template ? `<span class="tag tag-ok">On</span> · template <code>${esc(wa.template)}</code> · ${wa.sent} client${wa.sent === 1 ? '' : 's'} sent` : '<span class="tag">Not set up</span>'}</p>
+        <div class="grid2"><label>Template name <i>(exactly as in Wati)</i><input name="template" value="${esc(wa.template)}" placeholder="e.g. unity_project_brief"></label><span></span></div>
+        <div class="grid2"><label>Variable for first name<input name="nameParam" value="${esc(wa.nameParam)}"></label>
+        <label>Variable for the page link<input name="linkParam" value="${esc(wa.linkParam)}"></label></div>
+        <p class="error"></p>
+        <div class="btnrow"><button class="btn primary sm">Save</button></div>
+      </form>
+      <form class="box form" id="pushF"><h4>Send website leads to Reecosys CRM</h4>
         <p class="small" style="margin:0 0 10px">Every visitor who verifies on WhatsApp for the first time is sent to the CRM automatically, with their source, campaign and Google Ads click ID. Leads that came from the CRM and team/test entries are never sent.
         ${push.keySet ? `<br><b>Status:</b> ${push.enabled && push.project ? '<span class="tag tag-ok">On</span>' : '<span class="tag">Off</span>'} · key ••••${esc(push.keyHint)} · ${pst.sent || 0} sent${pst.failed ? ` · <span class="od">${pst.failed} failed</span>` : ''}` : ''}</p>
         <div class="grid2"><label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="${push.keySet ? 'Saved — leave blank to keep' : 'Paste the key from Reecosys'}"></label>
@@ -603,6 +724,11 @@ ${esc(sample)}</pre>
 Authorization: Bearer plms_…</pre>
         <p>Returns the same <code>crm_id</code>, <code>lead_id</code> and <code>link</code>, or 404 <code>not_registered</code> if that lead hasn't been sent yet. No visit or engagement data is shared with the CRM.</p>
       </div>`;
+    $('#waF').onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target;
+      try { await api('/api/admin/integrations/whatsapp', { method: 'POST', body: JSON.stringify({ template: f.elements.template.value, nameParam: f.elements.nameParam.value, linkParam: f.elements.linkParam.value }) }); toast('Saved'); viewIntegrations(); }
+      catch (err) { $('.error', f).textContent = err.message; }
+    };
     $('#pushF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
       try {

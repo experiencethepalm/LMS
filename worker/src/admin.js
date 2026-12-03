@@ -12,6 +12,7 @@ import { scoreLead } from './score.js';
 import knowledge from '../content/knowledge.md';
 import { teamUpdates, proposeKnowledge } from './chat.js';
 import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLead } from './crm.js';
+import { addLeads, waSettings, saveWaSettings, sendBrief } from './outreach.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -58,6 +59,29 @@ export async function adminRoute(request, env, url, p, m) {
     const r = await pushLead(env, Number(pm[1]), true);
     if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
+  }
+  if ((p === '/api/admin/leads' || p === '/api/admin/leads/import') && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : addLeads(request, env, me, log);
+  if (p === '/api/admin/integrations/whatsapp' && m === 'GET') return isSuper ? waSettings(env) : bad('Only super admins can manage integrations.', 403);
+  if (p === '/api/admin/integrations/whatsapp' && m === 'POST') return isSuper ? saveWaSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
+  const wm = p.match(/^\/api\/admin\/leads\/(\d+)\/whatsapp$/);
+  if (wm && m === 'POST') {
+    if (me.role === 'channel_partner') return bad('Not allowed.', 403);
+    const r = await sendBrief(env, me, Number(wm[1]));
+    if (r.status) await log(env, me, 'wa_brief', 'lead', wm[1], r.ok ? 'Sent the project brief on WhatsApp' : `WhatsApp brief failed: ${r.message}`);
+    return json(r);
+  }
+  if (p === '/api/admin/whatsapp-bulk' && m === 'POST') {
+    if (me.role === 'channel_partner') return bad('Not allowed.', 403);
+    const b = await request.json().catch(() => ({}));
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x) => x > 0).slice(0, 10);
+    const results = [];
+    for (const id of ids) {
+      const r = await sendBrief(env, me, id);
+      if (r.status) await log(env, me, 'wa_brief', 'lead', String(id), r.ok ? 'Sent the project brief on WhatsApp' : `WhatsApp brief failed: ${r.message}`);
+      results.push({ id, ...r });
+      if (r.skipped === 'WhatsApp message not set up yet') break;
+    }
+    return json({ ok: true, results });
   }
   if (p === '/api/admin/crm-push-bulk' && m === 'POST') {
     if (me.role === 'channel_partner') return bad('Not allowed.', 403);

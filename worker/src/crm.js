@@ -163,13 +163,13 @@ export async function pushLead(env, leadId, force = false) {
   const s = await getPush(env);
   if (!s.key || !s.project) return { ok: false, skipped: 'Connection not set up yet' };
   if (!s.enabled && !force) return { ok: false, skipped: 'Sending is switched off' };
-  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, rb.name AS ref_name,
+  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, rb.name AS ref_name, ab.name AS added_name,
       (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!=''))) AS is_internal
-    FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by WHERE l.id=?`).bind(leadId).first();
+    FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by LEFT JOIN salespeople ab ON ab.code = l.added_by WHERE l.id=?`).bind(leadId).first();
   if (!l) return { ok: false, skipped: 'Client not found' };
   if (l.crm_id) return { ok: true, skipped: `Already in the CRM (Lead ID ${l.crm_id})`, crmId: l.crm_id };
   if (l.is_internal) return { ok: false, skipped: 'Team / test entry' };
-  if (!l.verified_at) return { ok: false, skipped: 'Not verified yet' };
+  if (!l.verified_at && !l.added_by) return { ok: false, skipped: 'Not verified yet' };
   if (l.crm_push_status === 'sent' && !force) return { ok: true, skipped: 'Already sent' };
 
   const [srcName, srcCampaign] = String(l.source || '').split('/');
@@ -185,7 +185,7 @@ export async function pushLead(env, leadId, force = false) {
     country_code: '91',
     project_name: s.project,
     sub_source: s.subSource,
-    remarks: [`Verified on WhatsApp at unity.thepalm.in`, via, l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
+    remarks: [l.verified_at ? `Verified on WhatsApp at unity.thepalm.in` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
     utm_source: l.gclid ? 'Google Ads' : l.src_role === 'channel_partner' ? l.src_name : srcName || 'unity.thepalm.in',
     utm_campaign: srcCampaign || '',
     utm_gclid: l.gclid || '',
