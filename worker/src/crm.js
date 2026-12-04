@@ -40,7 +40,68 @@ export async function crmRoute(request, env, url, p, m) {
   if (p === '/api/crm/leads' && m === 'POST') return upsertLead(request, env, key);
   const one = p.match(/^\/api\/crm\/leads\/([^/]+)$/);
   if (one && m === 'GET') return getLead(env, decodeURIComponent(one[1]));
+  if (p === '/api/crm/channel-partners' && m === 'POST') return upsertPartner(request, env, key);
+  const cp = p.match(/^\/api\/crm\/channel-partners\/([^/]+)$/);
+  if (cp && m === 'GET') return getPartner(env, decodeURIComponent(cp[1]));
   return bad('Not found', 404);
+}
+
+// ---------- Channel partners created in the CRM ----------
+const pick = (b, ...keys) => { for (const k of keys) if (b[k] !== undefined && b[k] !== null && String(b[k]).trim() !== '') return b[k]; return ''; };
+const partnerOut = (env, u, result) => ({
+  ok: true, result, cp_id: u.crm_cp_id, cp_code: u.crm_cp_code, partner_code: u.code, name: u.name,
+  contact_no: u.phone ? `+91 ${u.phone}` : null, active: !!u.active, share_link: u.share_id ? `${env.SITE_URL || ''}?r=${u.share_id}` : null,
+});
+
+async function upsertPartner(request, env, key) {
+  const b = await readJson(request);
+  const cpId = clean(pick(b, 'cp_id', 'id', 'channel_partner_id'), 40);
+  const name = clean(pick(b, 'name', 'cp_name', 'channel_partner_name'), 80);
+  const rawPhone = pick(b, 'contact_no', 'channel_partner_contact_no', 'phone', 'mobile');
+  const phone = normalisePhone(rawPhone);
+  if (!cpId) return bad('cp_id is required (the channel partner ID in your CRM, e.g. C234095).');
+  if (!name) return bad('name is required.');
+  if (rawPhone && !phone) return bad('contact_no must be a valid Indian mobile number, e.g. +91 9664847418.');
+  const f = {
+    code: clean(pick(b, 'cp_code', 'code'), 40) || null,
+    email: clean(pick(b, 'email', 'email_address'), 120) || null,
+    company: clean(pick(b, 'company_name', 'company', 'firm'), 120).replace(/^-+$/, '') || null,
+    companyId: clean(pick(b, 'company_id'), 40) || null,
+  };
+  const active = b.active === undefined || b.active === null || b.active === '' ? null : (/^(0|false|no|inactive)$/i.test(String(b.active)) ? 0 : 1);
+
+  const byCrm = await env.DB.prepare('SELECT * FROM salespeople WHERE crm_cp_id=?').bind(cpId).first();
+  const byPhone = phone ? await env.DB.prepare('SELECT * FROM salespeople WHERE phone=?').bind(phone).first() : null;
+  let code, result;
+  if (byCrm) {
+    // phone moves only if it isn't someone else's
+    const newPhone = phone && (!byPhone || byPhone.code === byCrm.code) ? phone : byCrm.phone;
+    await env.DB.prepare('UPDATE salespeople SET name=?, phone=?, email=COALESCE(?,email), company=COALESCE(?,company), crm_cp_code=COALESCE(?,crm_cp_code), crm_company_id=COALESCE(?,crm_company_id), active=COALESCE(?,active) WHERE code=?')
+      .bind(name, newPhone, f.email, f.company, f.code, f.companyId, active, byCrm.code).run();
+    code = byCrm.code; result = 'updated';
+  } else if (byPhone) {
+    if ((byPhone.role || 'sales') !== 'channel_partner') return json({ ok: false, error: 'phone_belongs_to_team', message: 'This number belongs to a team member, not a channel partner.' }, 409);
+    if (byPhone.crm_cp_id && byPhone.crm_cp_id !== cpId) return json({ ok: false, error: 'phone_already_mapped', message: 'This number already belongs to another CRM channel partner.', mapped_cp_id: byPhone.crm_cp_id }, 409);
+    await env.DB.prepare('UPDATE salespeople SET crm_cp_id=?, crm_cp_code=COALESCE(?,crm_cp_code), crm_company_id=COALESCE(?,crm_company_id), email=COALESCE(email,?), company=COALESCE(company,?), active=COALESCE(?,active) WHERE code=?')
+      .bind(cpId, f.code, f.companyId, f.email, f.company, active, byPhone.code).run();
+    code = byPhone.code; result = 'linked';
+  } else {
+    for (let i = 0; i < 5; i++) {
+      code = 'CP' + newShareId().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (!(await env.DB.prepare('SELECT 1 FROM salespeople WHERE code=?').bind(code).first())) break;
+    }
+    await env.DB.prepare("INSERT INTO salespeople (code, name, phone, role, company, active, share_id, created_by, created_at, email, crm_cp_id, crm_cp_code, crm_company_id) VALUES (?,?,?,'channel_partner',?,?,?,?,?,?,?,?,?)")
+      .bind(code, name, phone, f.company, active ?? 1, newShareId(), `crm:${key.name}`.slice(0, 40), now(), f.email, cpId, f.code, f.companyId).run();
+    result = 'created';
+  }
+  const u = await env.DB.prepare('SELECT * FROM salespeople WHERE code=?').bind(code).first();
+  return json(partnerOut(env, u, result), result === 'created' ? 201 : 200);
+}
+
+async function getPartner(env, cpId) {
+  const u = await env.DB.prepare('SELECT * FROM salespeople WHERE crm_cp_id=?').bind(cpId).first();
+  if (!u) return json({ ok: false, error: 'not_registered', message: 'No channel partner with this cp_id yet.' }, 404);
+  return json(partnerOut(env, u, 'found'));
 }
 
 async function upsertLead(request, env, key) {

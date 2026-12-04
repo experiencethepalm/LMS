@@ -774,6 +774,18 @@ ${esc(sample)}</pre>
         <pre>GET ${esc(base)}/api/crm/leads/CRM-10234
 Authorization: Bearer plms_…</pre>
         <p>Returns the same <code>crm_id</code>, <code>lead_id</code> and <code>link</code>, or 404 <code>not_registered</code> if that lead hasn't been sent yet. No visit or engagement data is shared with the CRM.</p>
+        <p><b>3. Create or update a channel partner</b> — call this whenever a channel partner is created or edited in the CRM. Sending the same <code>cp_id</code> again updates that partner.</p>
+        <pre>POST ${esc(base)}/api/crm/channel-partners
+Authorization: Bearer plms_…
+Content-Type: application/json
+
+${esc(JSON.stringify({ cp_id: 'C234095', cp_code: 'CP0013', name: 'Raj Shukla', contact_no: '+91 9664847418', email: 'raj@example.com', company_name: 'Coronation', company_id: '3193', active: true }, null, 2))}</pre>
+        <p>Required: <code>cp_id</code>, <code>name</code>. Recommended: <code>contact_no</code> (mobile, any format such as +91 9664847418). Optional: <code>cp_code</code>, <code>email</code>, <code>company_name</code>, <code>company_id</code>, <code>active</code> (false to deactivate).</p>
+        <p><b>Reply</b> (201 when created, 200 when updated or linked to a partner already in this dashboard with the same number):</p>
+        <pre>${esc(JSON.stringify({ ok: true, result: 'created', cp_id: 'C234095', cp_code: 'CP0013', partner_code: 'CPAB12C', name: 'Raj Shukla', contact_no: '+91 9664847418', active: true, share_link: 'https://unity.thepalm.in/?r=td3wjg' }, null, 2))}</pre>
+        <p><code>share_link</code> is the partner's tracked link to the project page; clients who open it are credited to them (and sent back to the CRM under the same partner). 409 <code>phone_already_mapped</code> means the number already belongs to a different CRM partner; nothing changes.</p>
+        <pre>GET ${esc(base)}/api/crm/channel-partners/C234095
+Authorization: Bearer plms_…</pre>
       </div>`;
     $('#waF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
