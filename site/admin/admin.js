@@ -429,7 +429,7 @@
       ${l.is_internal ? '' : `<div class="box fu-box${l.needs_followup ? ' due' : ''}${l.cold_at ? ' cold' : ''}">
         <div class="fu-head"><h4>Follow-up</h4>${l.cold_at ? `<span class="pri P5">P5</span> <span class="small">Cold since ${when(l.cold_at)}</span>` : l.needs_followup ? '<span class="tag tag-red">Follow-up overdue</span>' : ''}</div>
         <p class="small" style="margin:4px 0 10px">${l.followed_up_at ? `Last followed up <b>${when(l.followed_up_at)}</b>${l.followed_up_name ? ` by ${esc(l.followed_up_name)}` : ''}.` : 'Not marked as followed up yet.'}${l.reactivated_at && l.followed_up_at && l.reactivated_at > l.followed_up_at ? ' Came back to the page after that.' : ''}</p>
-        <div class="fu-row"><input type="datetime-local" id="fuAt" value="${localNow()}" max="${localNow()}"><button class="btn primary xs" id="fuMark">Mark followed up</button>
+        <div class="fu-row"><input type="datetime-local" id="fuAt" value="${localNow()}" max="${localNow()}"><input id="fuNote" placeholder="Note (optional)" maxlength="500" style="flex:1;min-width:160px"><button class="btn primary xs" id="fuMark">Mark followed up</button>
         <button class="btn ghost xs" id="coldBtn">${l.cold_at ? 'Remove from cold' : 'Mark as cold (P5)'}</button></div>
       </div>`}
       <div class="box opening"><h4>Suggested opening line</h4>${esc(d.openingLine)}</div>
@@ -504,7 +504,7 @@
     if ($('#toClient')) $('#toClient').onclick = () => setInternal(false);
     if ($('#fuMark')) $('#fuMark').onclick = async () => {
       const v = $('#fuAt').value, at = v ? Math.floor(new Date(v).getTime() / 1000) : Math.floor(Date.now() / 1000);
-      await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ followed_up: at }) });
+      await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ followed_up: at, followed_up_note: $('#fuNote').value }) });
       toast('Follow-up recorded'); openLead(id); if (tab === 'clients') loadLeads();
     };
     if ($('#coldBtn')) $('#coldBtn').onclick = async () => {
@@ -541,7 +541,7 @@
       const q = $('#pq').value.toLowerCase().trim();
       const rows = list.filter((p) => !q || [p.name, p.company, p.phone].some((x) => (x || '').toLowerCase().includes(q)));
       $('#cpRows').innerHTML = rows.map((p) => `<tr class="row" data-code="${p.code}" style="${p.active ? '' : 'opacity:.5'}">
-          <td><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="tag">Inactive</span>'}<br><span class="small">${esc(p.company || '—')} · ${p.phone ? `+91 ${esc(p.phone)}` : 'No number'}</span></td>
+          <td><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="tag">Inactive</span>'}<br><span class="small">${esc(p.company || '—')} · ${p.phone ? `+91 ${esc(p.phone)}` : 'No number'}${p.crm_cp_code || p.crm_cp_id ? ` · Reecosys ${esc(p.crm_cp_code || p.crm_cp_id)}` : ''}</span></td>
           <td class="hide-m">${p.clients}</td><td class="hide-m">${p.link_opens}</td><td class="hide-m small">${esc(p.created_by_name || '—')}</td>
           <td><button class="btn ghost xs" data-copy="${esc(shareLink(p))}">Copy link</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">No channel partners yet. Add one to give them a tracked link.</td></tr>`;
       $$('#cpRows tr.row').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('[data-copy]')) return; openUser(tr.dataset.code); }));
@@ -560,14 +560,38 @@
       return { name: rest[0] || '', company: rest[1] || '', phone: cells[pi] };
     }).filter((r) => r && r.name && !/^cp name$/i.test(r.name));
   }
+  // Reads .xls / .xlsx / .csv in the browser (SheetJS, loaded only when needed)
+  function loadSheetLib() {
+    return window.XLSX ? Promise.resolve(window.XLSX) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/xlsx.full.min.js'; sc.onload = () => res(window.XLSX); sc.onerror = () => rej(new Error('Could not open the spreadsheet reader')); document.head.appendChild(sc); });
+  }
+  async function readSheet(file) {
+    const X = await loadSheetLib();
+    const wb = X.read(await file.arrayBuffer(), { type: 'array' });
+    return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+  }
+  // Rows with headers (e.g. the Reecosys CP export) → partner records incl. their Reecosys IDs
+  function partnersFromObjects(objs) {
+    const pick = (o, re) => { const k = Object.keys(o).find((h) => re.test(h.trim())); return k ? String(o[k]).trim() : ''; };
+    return objs.map((o) => ({
+      name: pick(o, /^(cp )?name$/i), phone: pick(o, /contact|mobile|phone|whats/i), email: pick(o, /mail/i), company: pick(o, /^(company|firm)( name)?$/i),
+      crm_cp_id: pick(o, /^id$/i), crm_cp_code: pick(o, /^cp ?code$/i), crm_company_id: pick(o, /^company ?id$/i),
+    })).map((r) => ({ ...r, company: r.company === '--' ? '' : r.company })).filter((r) => r.name);
+  }
   function importPartners(box) {
     box.innerHTML = `<div class="box form" id="impBox"><h4>Import channel partners</h4>
-      <p class="small" style="margin:0">Copy the rows from Excel (name, firm, mobile number) and paste them here. Each partner gets a tracked share link. Numbers already in the system are not duplicated.</p>
+      <p class="small" style="margin:0">Upload the channel partner export from Reecosys (.xls) — or any Excel/CSV with name, firm and mobile — or paste rows below. Each partner gets a tracked share link and is linked to their Reecosys CP. Numbers already in the system are not duplicated.</p>
+      <label>File<input type="file" id="impFile" accept=".xls,.xlsx,.csv"></label>
       <textarea id="impTxt" rows="7" placeholder="Smit Sathvara	Gruham Properties	9601010763"></textarea>
       <p class="small" id="impCount" style="margin:0"></p><p class="error"></p>
       <div class="btnrow"><button class="btn primary sm" id="impGo" disabled>Import</button><button class="btn ghost sm" data-x>Cancel</button></div></div>`;
     const b = $('#impBox'); let rows = [];
     $('[data-x]', b).onclick = () => (box.innerHTML = '');
+    $('#impFile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { rows = partnersFromObjects(await readSheet(f)); } catch (ex) { $('.error', b).textContent = ex.message; return; }
+      $('#impCount').textContent = rows.length ? `${rows.length} partner${rows.length === 1 ? '' : 's'} found${rows.some((r) => r.crm_cp_id) ? ' · with Reecosys IDs' : ''}` : 'No partners found in this file';
+      $('#impGo').disabled = !rows.length;
+    };
     $('#impTxt').oninput = (e) => { rows = parsePartnerList(e.target.value); $('#impCount').textContent = rows.length ? `${rows.length} partner${rows.length === 1 ? '' : 's'} found` : ''; $('#impGo').disabled = !rows.length; };
     $('#impGo').onclick = async () => {
       $('#impGo').disabled = true;
@@ -576,7 +600,7 @@
         const tsv = ['Name\tFirm\tMobile\tLink'].concat(r.results.map((x) => [x.name, x.company || '', x.phone, x.link || x.reason || ''].join('\t'))).join('\n');
         box.innerHTML = `<div class="box"><h4>${r.added} added · ${r.results.filter((x) => x.status === 'existing').length} already in the system${r.results.some((x) => x.status === 'skipped') ? ` · ${r.results.filter((x) => x.status === 'skipped').length} skipped` : ''}</h4>
           <div class="btnrow" style="margin-bottom:8px"><button class="btn primary xs" id="impCopy">Copy table for Excel</button><button class="btn ghost xs" data-x>Close</button></div>
-          ${r.results.map((x) => `<div class="tl"><span><b>${esc(x.name)}</b>${x.company ? ` · ${esc(x.company)}` : ''}<br><span class="small">${x.status === 'skipped' ? esc(x.reason) : esc(x.link)}</span></span><span>${x.status === 'added' ? 'Added' : x.status === 'existing' ? 'Existing' : 'Skipped'}</span></div>`).join('')}</div>`;
+          ${r.results.map((x) => `<div class="tl"><span><b>${esc(x.name)}</b>${x.company ? ` · ${esc(x.company)}` : ''}<br><span class="small">${x.status === 'skipped' ? esc(x.reason) : `${x.crm ? `Reecosys ${esc(x.crm)} · ` : ''}${esc(x.link)}`}</span></span><span>${x.status === 'added' ? 'Added' : x.status === 'existing' ? 'Existing' : 'Skipped'}</span></div>`).join('')}</div>`;
         $('#impCopy').onclick = () => navigator.clipboard.writeText(tsv).then(() => toast('Copied — paste into Excel'));
         $('[data-x]', box).onclick = () => viewPartners();
         await loadTeam();
@@ -722,6 +746,10 @@
         <label>Project name <i>(exactly as in the CRM)</i><input name="project" value="${esc(push.project)}" placeholder="e.g. The Palm Unity"></label></div>
         <div class="grid2"><label>Sub-source<input name="subSource" value="${esc(push.subSource)}"></label>
         <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:22px"><input type="checkbox" name="enabled" style="width:auto" ${push.enabled ? 'checked' : ''}> Send new clients automatically</label></div>
+        <h4 style="margin:14px 0 4px">Channel partner tagging</h4>
+        <p class="small" style="margin:0 0 8px">Clients who came through a channel partner are sent with that partner's Reecosys ID, so the CRM files them under the same CP. ${push.cpLinked} channel partner${push.cpLinked === 1 ? ' is' : 's are'} linked to Reecosys (import the CP export in Channel partners → Import list).</p>
+        <div class="grid2"><label>CRM field for the CP <i>(as told by Reecosys)</i><input name="cpField" value="${esc(push.cpField)}" placeholder="e.g. cp_id — leave blank to not send"></label>
+        <label>Which CP value to send<select name="cpValue">${[['id', 'ID (e.g. C234095)'], ['code', 'CP code (e.g. CP0013)'], ['company', 'Company ID (e.g. 3193)']].map(([v, t]) => `<option value="${v}"${push.cpValue === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button></div>
       </form>
@@ -755,7 +783,7 @@ Authorization: Bearer plms_…</pre>
     $('#pushF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
       try {
-        await api('/api/admin/integrations/push', { method: 'POST', body: JSON.stringify({ apiKey: f.elements.apiKey.value, project: f.elements.project.value, subSource: f.elements.subSource.value, enabled: f.elements.enabled.checked }) });
+        await api('/api/admin/integrations/push', { method: 'POST', body: JSON.stringify({ apiKey: f.elements.apiKey.value, project: f.elements.project.value, subSource: f.elements.subSource.value, enabled: f.elements.enabled.checked, cpField: f.elements.cpField.value, cpValue: f.elements.cpValue.value }) });
         toast('Saved'); viewIntegrations();
       } catch (err) { $('.error', f).textContent = err.message; }
     };

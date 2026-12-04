@@ -133,18 +133,20 @@ export async function revokeKey(env, id) {
 
 // ---------- Outbound: send verified website leads into the Reecosys CRM ----------
 const PUSH_URL = 'https://www.reecosys.com/api/Services/LeadNew';
-const PUSH_KEYS = ['push_api_key', 'push_project', 'push_sub_source', 'push_enabled'];
+const PUSH_KEYS = ['push_api_key', 'push_project', 'push_sub_source', 'push_enabled', 'push_cp_field', 'push_cp_value'];
 
 async function getPush(env) {
   const rows = (await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${PUSH_KEYS.map(() => '?').join(',')})`).bind(...PUSH_KEYS).all()).results;
   const m = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  return { key: m.push_api_key || '', project: m.push_project || '', subSource: m.push_sub_source || 'Unity Website', enabled: m.push_enabled === '1' };
+  return { key: m.push_api_key || '', project: m.push_project || '', subSource: m.push_sub_source || 'Unity Website', enabled: m.push_enabled === '1',
+    cpField: m.push_cp_field ?? 'cp_id', cpValue: m.push_cp_value || 'id' };
 }
 
 export async function pushSettings(env) {
   const s = await getPush(env);
   const stats = (await env.DB.prepare("SELECT crm_push_status st, COUNT(*) n FROM leads WHERE crm_push_status IS NOT NULL GROUP BY crm_push_status").all()).results;
-  return json({ ok: true, push: { keySet: !!s.key, keyHint: s.key ? s.key.slice(-4) : '', project: s.project, subSource: s.subSource, enabled: s.enabled, stats: Object.fromEntries(stats.map((r) => [r.st, r.n])) } });
+  return json({ ok: true, push: { keySet: !!s.key, keyHint: s.key ? s.key.slice(-4) : '', project: s.project, subSource: s.subSource, enabled: s.enabled, cpField: s.cpField, cpValue: s.cpValue,
+    cpLinked: (await env.DB.prepare("SELECT COUNT(*) n FROM salespeople WHERE role='channel_partner' AND crm_cp_id IS NOT NULL").first()).n, stats: Object.fromEntries(stats.map((r) => [r.st, r.n])) } });
 }
 
 export async function savePushSettings(request, env, me) {
@@ -155,6 +157,8 @@ export async function savePushSettings(request, env, me) {
   if (typeof b.project === 'string') await put('push_project', clean(b.project, 120));
   if (typeof b.subSource === 'string') await put('push_sub_source', clean(b.subSource, 80) || 'Unity Website');
   if (typeof b.enabled === 'boolean') await put('push_enabled', b.enabled ? '1' : '0');
+  if (typeof b.cpField === 'string') await put('push_cp_field', clean(b.cpField, 60));
+  if (['id', 'code', 'company'].includes(b.cpValue)) await put('push_cp_value', b.cpValue);
   return pushSettings(env);
 }
 
@@ -163,7 +167,7 @@ export async function pushLead(env, leadId, force = false) {
   const s = await getPush(env);
   if (!s.key || !s.project) return { ok: false, skipped: 'Connection not set up yet' };
   if (!s.enabled && !force) return { ok: false, skipped: 'Sending is switched off' };
-  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, rb.name AS ref_name, ab.name AS added_name,
+  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, sp.crm_cp_id AS src_cp_id, sp.crm_cp_code AS src_cp_code, sp.crm_company_id AS src_cp_company, rb.name AS ref_name, ab.name AS added_name,
       (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!=''))) AS is_internal
     FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by LEFT JOIN salespeople ab ON ab.code = l.added_by WHERE l.id=?`).bind(leadId).first();
   if (!l) return { ok: false, skipped: 'Client not found' };
@@ -190,6 +194,9 @@ export async function pushLead(env, leadId, force = false) {
     utm_campaign: srcCampaign || '',
     utm_gclid: l.gclid || '',
   });
+  // Tag the lead to the same channel partner in Reecosys
+  const cpVal = l.src_role === 'channel_partner' ? ({ id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
+  if (s.cpField && cpVal) body.set(s.cpField, cpVal);
   let status = 'failed', msg = '', crmId = '';
   try {
     const r = await fetch(env.CRM_PUSH_URL_TEST || PUSH_URL, { method: 'POST', headers: { Authorization: `api_key ${s.key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(12000) });

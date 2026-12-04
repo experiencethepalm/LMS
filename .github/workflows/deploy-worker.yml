@@ -43,7 +43,7 @@ jobs:
           npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE leads ADD COLUMN share_id TEXT" || echo "lead share_id already exists"
           npx wrangler d1 execute palm-unity-leads --remote --command "CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_share ON leads(share_id)"
           npx wrangler d1 execute palm-unity-leads --remote --command "CREATE INDEX IF NOT EXISTS idx_leads_ref ON leads(referred_by)"
-          for col in "role TEXT DEFAULT 'sales'" "company TEXT" "created_by TEXT" "last_login INTEGER"; do
+          for col in "role TEXT DEFAULT 'sales'" "company TEXT" "created_by TEXT" "last_login INTEGER" "email TEXT" "crm_cp_id TEXT" "crm_cp_code TEXT" "crm_company_id TEXT"; do
             npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE salespeople ADD COLUMN $col" || echo "salespeople.$col exists"
           done
           npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE leads ADD COLUMN assigned_to TEXT" || echo "leads.assigned_to exists"

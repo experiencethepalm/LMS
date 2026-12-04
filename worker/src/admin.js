@@ -144,7 +144,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
   return bad('Not found', 404);
 }
 
-const publicUser = (u) => ({ code: u.code, name: u.name, phone: u.phone, role: u.role || 'sales', company: u.company, active: !!u.active, share_id: u.share_id, created_by: u.created_by, created_at: u.created_at, last_login: u.last_login });
+const publicUser = (u) => ({ code: u.code, name: u.name, phone: u.phone, role: u.role || 'sales', company: u.company, active: !!u.active, share_id: u.share_id, created_by: u.created_by, created_at: u.created_at, last_login: u.last_login, email: u.email, crm_cp_id: u.crm_cp_id, crm_cp_code: u.crm_cp_code, crm_company_id: u.crm_company_id });
 
 async function log(env, me, action, targetType, targetId, detail) {
   await env.DB.prepare('INSERT INTO staff_activity (user_code, action, target_type, target_id, detail, ts) VALUES (?,?,?,?,?,?)')
@@ -338,8 +338,11 @@ function openingLine(lead, s, chats, requests) {
 // a cold client who comes back to the page goes back in.
 const needsFollowUp = (l) => !l.cold_at && !!l.verified_at && (!l.followed_up_at || (!!l.reactivated_at && l.reactivated_at > l.followed_up_at));
 
-async function markFollowedUp(env, me, id, at) {
+async function markFollowedUp(env, me, id, at, note) {
   await env.DB.prepare('UPDATE leads SET followed_up_at=?, followed_up_by=? WHERE id=?').bind(at, me.code, id).run();
+  // keep a record in the client's follow-up history
+  await env.DB.prepare("INSERT INTO followups (lead_id, assigned_to, created_by, kind, due_at, note, status, outcome, done_at, done_by, created_at) VALUES (?,?,?,'call',?,?,'done',?,?,?,?)")
+    .bind(id, me.code, me.code, at, 'Follow-up done', clean(note, 500) || null, at, me.code, now()).run();
   await log(env, me, 'followed_up', 'lead', id, `Marked followed up (${new Date((at + 19800) * 1000).toISOString().slice(0, 16).replace('T', ' ')})`);
 }
 const followAt = (v) => { const n = Number(v); const t = now(); return n > 1e9 && n <= t + 300 ? Math.floor(n) : t; };
@@ -369,7 +372,7 @@ async function updateLead(request, env, me, id) {
   }
   let internal = lead.internal;
   if (b.internal !== undefined) internal = b.internal ? 1 : -1;
-  if (b.followed_up) await markFollowedUp(env, me, id, followAt(b.followed_up));
+  if (b.followed_up) await markFollowedUp(env, me, id, followAt(b.followed_up), b.followed_up_note);
   if (b.cold !== undefined && !!b.cold !== !!lead.cold_at) {
     await env.DB.prepare('UPDATE leads SET cold_at=? WHERE id=?').bind(b.cold ? now() : null, id).run();
     await log(env, me, b.cold ? 'cold' : 'uncold', 'lead', id, b.cold ? 'Marked as cold (P5)' : 'Taken out of cold');
@@ -634,19 +637,32 @@ async function bulkPartners(request, env, me) {
   let added = 0;
   for (const r of rows) {
     const name = clean(r.name, 80), phone = normalisePhone(r.phone), company = clean(r.company, 120) || null;
+    const crm = { id: clean(r.crm_cp_id, 40) || null, code: clean(r.crm_cp_code, 40) || null, company: clean(r.crm_company_id, 40) || null, email: clean(r.email, 120) || null };
+    // Already linked to this Reecosys CP? refresh the CRM details
+    const byCrm = crm.id ? await env.DB.prepare("SELECT code, name, share_id, company FROM salespeople WHERE crm_cp_id=?").bind(crm.id).first() : null;
+    if (byCrm) {
+      await env.DB.prepare('UPDATE salespeople SET crm_cp_code=COALESCE(?,crm_cp_code), crm_company_id=COALESCE(?,crm_company_id), email=COALESCE(email,?), company=COALESCE(company,?), phone=COALESCE(phone,?) WHERE code=?').bind(crm.code, crm.company, crm.email, company, phone, byCrm.code).run();
+      out.push({ name: byCrm.name, phone: phone || '', company: byCrm.company || company, code: byCrm.code, status: 'existing', role: 'channel_partner', crm: crm.code || crm.id, link: byCrm.share_id ? `${site}?r=${byCrm.share_id}` : '' });
+      continue;
+    }
     if (!name || !phone) { out.push({ name: name || String(r.name || ''), phone: String(r.phone || ''), status: 'skipped', reason: !name ? 'Name missing' : 'Invalid mobile number' }); continue; }
     const ex = await env.DB.prepare('SELECT code, name, role, share_id, company FROM salespeople WHERE phone=?').bind(phone).first();
-    if (ex) { out.push({ name: ex.name, phone, company: ex.company, code: ex.code, status: 'existing', role: ex.role || 'sales', link: ex.share_id ? `${site}?r=${ex.share_id}` : '' }); continue; }
+    if (ex) {
+      const isCp = (ex.role || 'sales') === 'channel_partner';
+      if (isCp && crm.id) await env.DB.prepare('UPDATE salespeople SET crm_cp_id=?, crm_cp_code=?, crm_company_id=?, email=COALESCE(email,?), company=COALESCE(company,?) WHERE code=?').bind(crm.id, crm.code, crm.company, crm.email, company, ex.code).run();
+      out.push({ name: ex.name, phone, company: ex.company || company, code: ex.code, status: 'existing', role: ex.role || 'sales', crm: isCp ? crm.code || crm.id : '', link: ex.share_id ? `${site}?r=${ex.share_id}` : '' });
+      continue;
+    }
     let code;
     for (let i = 0; i < 5; i++) {
       code = 'CP' + newShareId().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       if (!(await env.DB.prepare('SELECT 1 FROM salespeople WHERE code=?').bind(code).first())) break;
     }
     const share = newShareId();
-    await env.DB.prepare("INSERT INTO salespeople (code, name, phone, role, company, active, share_id, created_by, created_at) VALUES (?,?,?,'channel_partner',?,1,?,?,?)")
-      .bind(code, name, phone, company, share, me.code, now()).run();
+    await env.DB.prepare("INSERT INTO salespeople (code, name, phone, role, company, active, share_id, created_by, created_at, email, crm_cp_id, crm_cp_code, crm_company_id) VALUES (?,?,?,'channel_partner',?,1,?,?,?,?,?,?,?)")
+      .bind(code, name, phone, company, share, me.code, now(), crm.email, crm.id, crm.code, crm.company).run();
     added++;
-    out.push({ name, phone, company, code, status: 'added', role: 'channel_partner', link: `${site}?r=${share}` });
+    out.push({ name, phone, company, code, status: 'added', role: 'channel_partner', crm: crm.code || crm.id || '', link: `${site}?r=${share}` });
   }
   if (added) await log(env, me, 'user_add', null, null, `Imported ${added} channel partner${added === 1 ? '' : 's'}`);
   return json({ ok: true, added, results: out });
