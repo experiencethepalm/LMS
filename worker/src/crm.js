@@ -139,7 +139,7 @@ async function getPush(env) {
   const rows = (await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${PUSH_KEYS.map(() => '?').join(',')})`).bind(...PUSH_KEYS).all()).results;
   const m = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return { key: m.push_api_key || '', project: m.push_project || '', subSource: m.push_sub_source || 'Unity Website', enabled: m.push_enabled === '1',
-    cpField: m.push_cp_field ?? 'cp_id', cpValue: m.push_cp_value || 'id' };
+    cpField: m.push_cp_field ?? 'channel_partner_contact_no', cpValue: m.push_cp_value || 'phone' };
 }
 
 export async function pushSettings(env) {
@@ -158,7 +158,7 @@ export async function savePushSettings(request, env, me) {
   if (typeof b.subSource === 'string') await put('push_sub_source', clean(b.subSource, 80) || 'Unity Website');
   if (typeof b.enabled === 'boolean') await put('push_enabled', b.enabled ? '1' : '0');
   if (typeof b.cpField === 'string') await put('push_cp_field', clean(b.cpField, 60));
-  if (['id', 'code', 'company'].includes(b.cpValue)) await put('push_cp_value', b.cpValue);
+  if (['phone', 'id', 'code', 'company'].includes(b.cpValue)) await put('push_cp_value', b.cpValue);
   return pushSettings(env);
 }
 
@@ -167,7 +167,7 @@ export async function pushLead(env, leadId, force = false) {
   const s = await getPush(env);
   if (!s.key || !s.project) return { ok: false, skipped: 'Connection not set up yet' };
   if (!s.enabled && !force) return { ok: false, skipped: 'Sending is switched off' };
-  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, sp.crm_cp_id AS src_cp_id, sp.crm_cp_code AS src_cp_code, sp.crm_company_id AS src_cp_company, rb.name AS ref_name, ab.name AS added_name,
+  const l = await env.DB.prepare(`SELECT l.*, sp.name AS src_name, sp.role AS src_role, sp.company AS src_company, sp.crm_cp_id AS src_cp_id, sp.crm_cp_code AS src_cp_code, sp.crm_company_id AS src_cp_company, sp.phone AS src_cp_phone, rb.name AS ref_name, ab.name AS added_name,
       (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!=''))) AS is_internal
     FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by LEFT JOIN salespeople ab ON ab.code = l.added_by WHERE l.id=?`).bind(leadId).first();
   if (!l) return { ok: false, skipped: 'Client not found' };
@@ -195,7 +195,7 @@ export async function pushLead(env, leadId, force = false) {
     utm_gclid: l.gclid || '',
   });
   // Tag the lead to the same channel partner in Reecosys
-  const cpVal = l.src_role === 'channel_partner' ? ({ id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
+  const cpVal = l.src_role === 'channel_partner' ? ({ phone: l.src_cp_phone ? `+91 ${l.src_cp_phone}` : '', id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
   if (s.cpField && cpVal) body.set(s.cpField, cpVal);
   let status = 'failed', msg = '', crmId = '';
   try {
