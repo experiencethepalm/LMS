@@ -256,8 +256,12 @@ export async function pushLead(env, leadId, force = false) {
     utm_gclid: l.gclid || '',
   });
   // Tag the lead to the same channel partner in Reecosys
-  const cpVal = l.src_role === 'channel_partner' ? ({ phone: l.src_cp_phone ? `+91 ${l.src_cp_phone}` : '', id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
-  if (s.cpField && cpVal) body.set(s.cpField, cpVal);
+  const cpVal = l.src_role === 'channel_partner' ? ({ phone: l.src_cp_phone || '', id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
+  if (s.cpField && cpVal) {
+    body.set(s.cpField, cpVal);
+    // Reecosys wants the CP number as 10 digits plus a separate country code
+    if (s.cpValue === 'phone') body.set(s.cpField.replace(/contact_no$/, 'country_code') === s.cpField ? `${s.cpField}_country_code` : s.cpField.replace(/contact_no$/, 'country_code'), '91');
+  }
   let status = 'failed', msg = '', crmId = '';
   try {
     const r = await fetch(env.CRM_PUSH_URL_TEST || PUSH_URL, { method: 'POST', headers: { Authorization: `api_key ${s.key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(12000) });

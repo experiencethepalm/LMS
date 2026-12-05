@@ -749,7 +749,7 @@
         <h4 style="margin:14px 0 4px">Channel partner tagging</h4>
         <p class="small" style="margin:0 0 8px">Clients who came through a channel partner are sent with that partner's contact number, so the CRM files them under the same CP. ${push.cpLinked} channel partner${push.cpLinked === 1 ? ' is' : 's are'} linked to Reecosys (import the CP export in Channel partners → Import list).</p>
         <div class="grid2"><label>CRM field for the CP <i>(as told by Reecosys)</i><input name="cpField" value="${esc(push.cpField)}" placeholder="e.g. channel_partner_contact_no — blank = don't send"></label>
-        <label>Which CP value to send<select name="cpValue">${[['phone', 'Contact number (+91 98xxxxxxxx)'], ['id', 'ID (e.g. C234095)'], ['code', 'CP code (e.g. CP0013)'], ['company', 'Company ID (e.g. 3193)']].map(([v, t]) => `<option value="${v}"${push.cpValue === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+        <label>Which CP value to send<select name="cpValue">${[['phone', 'Contact number (10 digits + country code 91)'], ['id', 'ID (e.g. C234095)'], ['code', 'CP code (e.g. CP0013)'], ['company', 'Company ID (e.g. 3193)']].map(([v, t]) => `<option value="${v}"${push.cpValue === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button></div>
       </form>
