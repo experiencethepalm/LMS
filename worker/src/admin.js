@@ -57,7 +57,8 @@ export async function adminRoute(request, env, url, p, m, ctx) {
   const pm = p.match(/^\/api\/admin\/leads\/(\d+)\/crm-push$/);
   if (pm && m === 'POST') {
     if (me.role === 'channel_partner') return bad('Not allowed.', 403);
-    const r = await pushLead(env, Number(pm[1]), true);
+    const again = !!(await request.json().catch(() => ({}))).again;
+    const r = await pushLead(env, Number(pm[1]), true, again);
     if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
   }

@@ -467,7 +467,7 @@
         <span>Assigned to</span><b><select id="assignSel" style="padding:6px 10px;width:auto"><option value="">Unassigned</option>${staff().map((u) => `<option value="${u.code}" ${d.assigned && d.assigned.code === u.code ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></b>
         ${l.crm_id ? `<span>CRM lead ID</span><b>${esc(l.crm_id)}</b>` : ''}
         ${!l.is_internal ? `<span>WhatsApp brief</span><b>${l.wa_sent_at ? `<span class="tag tag-ok">Sent</span> <span class="small">${ago(l.wa_sent_at)}</span> ` : ''}<button class="btn ${l.wa_sent_at ? 'ghost' : 'primary'} xs" id="waBrief">${l.wa_sent_at ? 'Send again' : 'Send project brief'}</button></b>` : ''}
-        ${!l.crm_id && !l.is_internal && (l.verified_at || l.added_by) ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Pushed</span> <span class="small">${ago(l.crm_push_at)}</span>` : `${l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not pushed</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : '<span class="small">Not in CRM yet</span>'} <button class="btn primary xs" id="crmPush">Push to CRM</button>`}</b>` : ''}
+        ${!l.is_internal && (l.verified_at || l.added_by || l.crm_id) ? `<span>Reecosys CRM</span><b>${l.crm_push_status === 'sent' ? `<span class="tag tag-ok">Pushed</span> <span class="small">${ago(l.crm_push_at)}</span>` : l.crm_push_status === 'failed' ? `<span class="tag tag-red">Not pushed</span> <span class="small">${esc(l.crm_push_msg || '')}</span>` : l.crm_id ? '<span class="tag tag-ok">In CRM</span>' : '<span class="small">Not in CRM yet</span>'} <button class="btn ${l.crm_push_status === 'sent' || l.crm_id ? 'ghost' : 'primary'} xs" id="crmPush">${l.crm_push_status === 'sent' || l.crm_id ? 'Push again' : 'Push to CRM'}</button></b>` : ''}
         ${l.invite_id ? `<span>Personal link</span><b><span class="linkbox"><input readonly value="${esc(siteUrl + '?i=' + l.invite_id)}"><button class="btn ghost xs" data-copy="${esc(siteUrl + '?i=' + l.invite_id)}">Copy link</button></span></b>` : ''}
         ${l.verified_at ? '' : '<span>WhatsApp</span><b><span class="tag tag-red">Not verified yet</span></b>'}
         ${l.email ? `<span>Email</span><b>${esc(l.email)}</b>` : ''}
@@ -547,8 +547,10 @@
       openLead(id); if (tab === 'clients') loadLeads();
     };
     if ($('#crmPush')) $('#crmPush').onclick = async (e) => {
+      const again = !!(l.crm_push_status === 'sent' || l.crm_id);
+      if (again && !confirm('This client is already in the CRM. Push the details again?')) return;
       e.target.disabled = true; e.target.textContent = 'Pushing…';
-      try { const r = await api(`/api/admin/leads/${id}/crm-push`, { method: 'POST' }); toast(r.ok ? (r.crmId ? `Pushed to CRM · Lead ID ${r.crmId}` : (r.skipped || 'Pushed to CRM')) : (r.skipped || r.message || 'Not pushed')); } catch (err) { toast(err.message); }
+      try { const r = await api(`/api/admin/leads/${id}/crm-push`, { method: 'POST', body: JSON.stringify({ again }) }); toast(r.ok ? (r.crmId ? `Pushed to CRM · Lead ID ${r.crmId}` : (r.skipped || 'Pushed to CRM')) : (r.skipped || r.message || 'Not pushed')); } catch (err) { toast(err.message); }
       openLead(id); if (tab === 'clients') loadLeads();
     };
     $('#assignSel').onchange = async (e) => { await api(`/api/admin/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ assigned_to: e.target.value }) }); toast('Assignment saved'); };

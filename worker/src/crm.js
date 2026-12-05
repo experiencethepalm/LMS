@@ -225,7 +225,7 @@ export async function savePushSettings(request, env, me) {
 }
 
 // Sends one lead. Skips leads that came from the CRM, team/test entries and leads already sent (unless force).
-export async function pushLead(env, leadId, force = false) {
+export async function pushLead(env, leadId, force = false, again = false) {
   const s = await getPush(env);
   if (!s.key || !s.project) return { ok: false, skipped: 'Connection not set up yet' };
   if (!s.enabled && !force) return { ok: false, skipped: 'Sending is switched off' };
@@ -233,7 +233,7 @@ export async function pushLead(env, leadId, force = false) {
       (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!=''))) AS is_internal
     FROM leads l LEFT JOIN salespeople sp ON sp.code = l.first_ref LEFT JOIN leads rb ON rb.id = l.referred_by LEFT JOIN salespeople ab ON ab.code = l.added_by WHERE l.id=?`).bind(leadId).first();
   if (!l) return { ok: false, skipped: 'Client not found' };
-  if (l.crm_id) return { ok: true, skipped: `Already in the CRM (Lead ID ${l.crm_id})`, crmId: l.crm_id };
+  if (l.crm_id && !again) return { ok: true, skipped: `Already in the CRM (Lead ID ${l.crm_id})`, crmId: l.crm_id };
   if (l.is_internal) return { ok: false, skipped: 'Team / test entry' };
   if (!l.verified_at && !l.added_by) return { ok: false, skipped: 'Not verified yet' };
   if (l.crm_push_status === 'sent' && !force) return { ok: true, skipped: 'Already sent' };
