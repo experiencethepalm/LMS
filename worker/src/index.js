@@ -6,6 +6,7 @@ import { scoreLead } from './score.js';
 import { askAssistant } from './chat.js';
 import { adminRoute, assignLead } from './admin.js';
 import { crmRoute, inviteOpen, pushLead, pushPending } from './crm.js';
+import { apiLog, loggedInbound } from './apilog.js';
 
 const BUYER_TTL = 180 * 86400;   // verified buyers stay unlocked for 6 months on that device
 const OTP_TTL = 600;             // code valid 10 minutes
@@ -60,7 +61,11 @@ async function route(request, env, ctx) {
   if (p === '/api/request' && m === 'POST') return buyerRequest(request, env, ctx);
 
   if (p.startsWith('/api/admin/')) return adminRoute(request, env, url, p, m, ctx);
-  if (p.startsWith('/api/crm/')) return crmRoute(request, env, url, p, m);
+  if (p.startsWith('/api/crm/')) {
+    const { res, entry } = await loggedInbound(request, () => crmRoute(request, env, url, p, m));
+    ctx.waitUntil(apiLog(env, entry));
+    return res;
+  }
   if (p === '/api/invite' && m === 'POST') return inviteOpen(request, env);
   return bad('Not found', 404);
 }

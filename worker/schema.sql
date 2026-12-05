@@ -170,3 +170,19 @@ CREATE TABLE IF NOT EXISTS knowledge_versions (
   created_at  INTEGER NOT NULL,
   created_by  TEXT
 );
+
+-- Debug console: calls to/from Reecosys and Wati (latest ~3000 kept)
+CREATE TABLE IF NOT EXISTS api_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,
+  direction TEXT NOT NULL,
+  service TEXT NOT NULL,
+  method TEXT,
+  url TEXT,
+  request TEXT,
+  status INTEGER,
+  response TEXT,
+  ms INTEGER,
+  lead_id INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_api_log_lead ON api_log(lead_id);

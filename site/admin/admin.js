@@ -99,7 +99,7 @@
   let tabList = [];
   function renderTabs() {
     tabList = [['followups', 'Follow-ups'], ['clients', 'Clients'], ['partners', 'Channel partners'], ['requests', 'Visit & callback requests']];
-    if (isSuper()) tabList.push(['team', 'Team & roles'], ['activity', 'Team activity'], ['knowledge', 'AI knowledge'], ['integrations', 'CRM integration']);
+    if (isSuper()) tabList.push(['team', 'Team & roles'], ['activity', 'Team activity'], ['knowledge', 'AI knowledge'], ['integrations', 'CRM integration'], ['debug', 'Debug console']);
     const extra = tabList.slice(4);
     $('#mainTabs').innerHTML = tabList.map(([k, v], i) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}${i >= 4 ? ' extra' : ''}">${i < 4 ? `<i class="tab-ic">${ic(k)}</i>` : ''}<span class="t-full">${v}</span><span class="t-short">${SHORT[k] || v}</span>${k === 'followups' ? '<span class="count hidden" id="fuCount"></span>' : ''}</button>`).join('')
       + (extra.length ? `<button class="more-btn" id="moreBtn"><i class="tab-ic">${ic('more')}</i><span class="t-short">More</span></button>` : '');
@@ -118,7 +118,7 @@
     $$('#mainTabs button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
     if ($('#moreBtn')) $('#moreBtn').classList.toggle('on', tabList.findIndex(([k]) => k === t) >= 4);
     window.scrollTo(0, 0);
-    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations }[t] || viewFollowups)();
+    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations, debug: viewDebug }[t] || viewFollowups)();
   }
 
   // ---------- Follow-ups ----------
@@ -752,6 +752,39 @@
   }
 
   // ---------- CRM integration (super admin) ----------
+  // ---------- Debug console (super admin) ----------
+  async function viewDebug() {
+    $('#view').innerHTML = `<div class="toolbar"><div class="left">
+        <select id="dbgSvc"><option value="">All calls</option><option>Reecosys (lead push)</option><option>Reecosys → us</option><option>Wati (project brief)</option></select>
+        <input id="dbgQ" placeholder="Search number, name, lead # or text" style="min-width:240px">
+      </div><button class="btn ghost sm" id="dbgRefresh">↻ Refresh</button></div>
+      <p class="small" style="margin:0 0 10px">Every call we send to Reecosys and Wati, and every call Reecosys makes to us — with the exact parameters and the reply. Keys are masked. Tap a row for details.</p>
+      <div id="dbgList"><p class="empty">Loading…</p></div>`;
+    let last = 0, rows = [];
+    const pretty = (t) => { try { return JSON.stringify(JSON.parse(t), null, 2); } catch { return t || '—'; } };
+    const row = (r) => `<details class="dbg"><summary>
+        <span class="dbg-t">${when(r.ts)}</span>
+        <span class="dbg-dir ${r.direction}">${r.direction === 'in' ? '← in' : 'out →'}</span>
+        <b>${esc(r.service)}</b>
+        <span class="tag ${r.status >= 200 && r.status < 300 && !/"success"\s*:\s*"?0|"error"/i.test(r.response || '') ? 'tag-ok' : 'tag-red'}">${r.status ?? 'no reply'}</span>
+        ${r.lead_id ? `<a class="lnk" data-lead="${r.lead_id}">${esc(r.lead_name || `Client #${r.lead_id}`)}</a>` : `<span class="small">${esc(r.method || '')} ${esc(r.url || '')}</span>`}
+        <span class="small">${r.ms != null ? `${r.ms} ms` : ''}</span></summary>
+      <div class="dbg-body"><div><h5>Sent</h5><pre>${esc(pretty(r.request))}</pre></div><div><h5>Reply</h5><pre>${esc(pretty(r.response))}</pre></div></div></details>`;
+    const load = async (more) => {
+      const qs = new URLSearchParams({ service: $('#dbgSvc').value, q: $('#dbgQ').value.trim() });
+      if (more) qs.set('before', last);
+      const d = await api(`/api/admin/api-log?${qs}`);
+      rows = more ? rows.concat(d.rows) : d.rows;
+      last = rows.length ? rows[rows.length - 1].id : 0;
+      $('#dbgList').innerHTML = rows.length ? rows.map(row).join('') + (d.rows.length === 50 ? '<button class="btn ghost sm" id="dbgMore">Load older</button>' : '') : '<p class="empty">No calls recorded yet.</p>';
+      $$('#dbgList [data-lead]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openLead(a.dataset.lead); }));
+      if ($('#dbgMore')) $('#dbgMore').onclick = () => load(true);
+    };
+    let tmr; $('#dbgQ').oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => load(), 350); };
+    $('#dbgSvc').onchange = () => load(); $('#dbgRefresh').onclick = () => load();
+    load();
+  }
+
   async function viewIntegrations() {
     const [d, pu, wr] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp')]);
     const push = pu.push, wa = wr.wa;

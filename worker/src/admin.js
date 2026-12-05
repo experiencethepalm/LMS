@@ -13,6 +13,7 @@ import knowledge from '../content/knowledge.md';
 import { teamUpdates, proposeKnowledge } from './chat.js';
 import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLead } from './crm.js';
 import { addLeads, waSettings, saveWaSettings, sendBrief } from './outreach.js';
+import { listLog } from './apilog.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -60,6 +61,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     if (r.status) await log(env, me, 'crm_push', 'lead', pm[1], r.ok ? `Pushed to CRM${r.crmId ? ` (Lead ID ${r.crmId})` : ''}` : `CRM push failed: ${r.message}`);
     return json(r);
   }
+  if (p === '/api/admin/api-log' && m === 'GET') return isSuper ? listLog(env, url) : bad('Only super admins can see the debug console.', 403);
   if (p === '/api/admin/leads/followed-up' && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : bulkFollowedUp(request, env, me);
   if ((p === '/api/admin/leads' || p === '/api/admin/leads/import') && m === 'POST') return me.role === 'channel_partner' ? bad('Not allowed.', 403) : addLeads(request, env, me, log, ctx);
   if (p === '/api/admin/integrations/whatsapp' && m === 'GET') return isSuper ? waSettings(env) : bad('Only super admins can manage integrations.', 403);

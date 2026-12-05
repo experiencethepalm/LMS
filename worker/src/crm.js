@@ -1,3 +1,4 @@
+import { apiLog, maskKey } from './apilog.js';
 // CRM integration: the CRM pushes leads in, gets back a personal project-page link,
 // and can look up that link again later. Leads keep the CRM's own lead ID (crm_id). No engagement data goes back to the CRM.
 import { json, bad, now, sha256, clean, readJson, normalisePhone, newShareId } from './lib.js';
@@ -263,13 +264,17 @@ export async function pushLead(env, leadId, force = false) {
     if (s.cpValue === 'phone') body.set(s.cpField.replace(/contact_no$/, 'country_code') === s.cpField ? `${s.cpField}_country_code` : s.cpField.replace(/contact_no$/, 'country_code'), '91');
   }
   let status = 'failed', msg = '', crmId = '';
+  const t0 = Date.now(); let httpStatus = null, text = '';
   try {
     const r = await fetch(env.CRM_PUSH_URL_TEST || PUSH_URL, { method: 'POST', headers: { Authorization: `api_key ${s.key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(12000) });
-    const text = (await r.text()).trim();
+    httpStatus = r.status;
+    text = (await r.text()).trim();
     let d = {}; try { d = JSON.parse(text); } catch { d = { message: text.slice(0, 200) }; }
     msg = clean(d.message || `HTTP ${r.status}`, 200);
     if (Number(d.success) === 1) { status = 'sent'; crmId = findLeadId(d); }
-  } catch (e) { msg = clean(`Could not reach the CRM: ${e.message || e}`, 200); }
+  } catch (e) { msg = clean(`Could not reach the CRM: ${e.message || e}`, 200); text = msg; }
+  await apiLog(env, { direction: 'out', service: 'Reecosys (lead push)', url: PUSH_URL, leadId,
+    request: { auth: `api_key ${maskKey(s.key)}`, ...Object.fromEntries(body) }, status: httpStatus, response: text, ms: Date.now() - t0 });
   await env.DB.prepare('UPDATE leads SET crm_push_status=?, crm_push_at=?, crm_push_msg=? WHERE id=?').bind(status, now(), msg, leadId).run();
   if (crmId) {
     // keep the CRM's Lead ID on our lead, unless another lead already holds it

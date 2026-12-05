@@ -1,5 +1,6 @@
 // Team outreach: add clients by hand or in bulk, and send them the project brief on WhatsApp (via Wati).
 import { pushLead } from './crm.js';
+import { apiLog } from './apilog.js';
 import { json, bad, now, clean, readJson, normalisePhone, newShareId } from './lib.js';
 
 const WA_KEYS = ['wa_brief_template', 'wa_brief_name_param', 'wa_brief_link_param'];
@@ -93,25 +94,23 @@ export async function sendBrief(env, me, leadId) {
   } else {
     const base = String(env.WATI_API_ENDPOINT || 'https://live-mt-server.wati.io').replace(/\/api\/ext\/v3.*$/, '').replace(/\/+$/, '');
     const token = String(env.WATI_ACCESS_TOKEN || '').replace(/^Bearer\s+/i, '');
-    let text = '';
+    let text = '', st = null; const t0 = Date.now();
+    const payload = { template_name: s.template, broadcast_name: `unity_brief_${new Date().toISOString().slice(0, 10)}`, recipients: [{ phone_number: `91${l.phone}`, custom_params: [{ name: s.nameParam, value: first }, { name: s.linkParam, value: link }] }] };
+    const record = () => apiLog(env, { direction: 'out', service: 'Wati (project brief)', url: '/api/ext/v3/messageTemplates/send', leadId: l.id, request: payload, status: st, response: text, ms: Date.now() - t0 });
     try {
       const res = await fetch(`${base}/api/ext/v3/messageTemplates/send`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          template_name: s.template,
-          broadcast_name: `unity_brief_${new Date().toISOString().slice(0, 10)}`,
-          recipients: [{ phone_number: `91${l.phone}`, custom_params: [{ name: s.nameParam, value: first }, { name: s.linkParam, value: link }] }],
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15000),
       });
-      text = await res.text();
+      text = await res.text(); st = res.status; await record();
       let d = {}; try { d = JSON.parse(text); } catch {}
       const errs = (d.recipients || []).flatMap((r) => r.errors || []);
       if (!res.ok || d.success === false || d.result === false || errs.length) {
         return { ok: false, status: 'failed', message: clean(`Wati: ${d.error || d.info || d.message || errs.join('; ') || `HTTP ${res.status}`}`, 200) };
       }
-    } catch (e) { return { ok: false, status: 'failed', message: clean(`Could not reach Wati: ${e.message || e}`, 200) }; }
+    } catch (e) { text = String(e.message || e); await record(); return { ok: false, status: 'failed', message: clean(`Could not reach Wati: ${e.message || e}`, 200) }; }
   }
   const t = now();
   const by = await staffName(env, me.code);

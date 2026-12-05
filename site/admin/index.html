@@ -40,6 +40,16 @@
     .fu-box.cold { border-color: #B8CDE6; background: #F3F7FC; }
     .fu-head { display: flex; align-items: center; gap: 8px; } .fu-head h4 { margin: 0; }
     .fu-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fu-row input { width: auto; padding: 6px 10px; }
+    details.dbg { background: #fff; border: 1px solid var(--line, #E7E2DA); border-radius: 10px; margin: 0 0 8px; }
+    details.dbg summary { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; list-style: none; }
+    details.dbg summary::-webkit-details-marker { display: none; }
+    .dbg-t { font-size: 12.5px; color: #7A5F51; min-width: 120px; }
+    .dbg-dir { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: #EEF3EA; color: #3E5A30; }
+    .dbg-dir.in { background: #EAF0F8; color: #2F5C91; }
+    .dbg-body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px 12px; }
+    .dbg-body h5 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7A5F51; }
+    .dbg-body pre { margin: 0; background: #F7F4EF; border-radius: 8px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
+    @media (max-width: 720px) { .dbg-body { grid-template-columns: 1fr; } }
     .crm-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
     .stat-btn.on { background: var(--green, #2F4A3A); border-color: var(--green, #2F4A3A); color: #fff; }
     .stat-btn.on span { color: rgba(255,255,255,.8); }
@@ -236,6 +246,6 @@ a.btn{text-decoration:none}
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="../config.js?v=28"></script>
-  <script src="admin.js?v=48"></script>
+  <script src="admin.js?v=49"></script>
 </body>
 </html>
