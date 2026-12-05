@@ -2,6 +2,9 @@ name = "palm-unity-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+[triggers]
+crons = ["*/10 * * * *"]   # CRM safety net: send any recent client that was missed
+
 # Lets the Worker import knowledge.md as text and unity.json as data
 [[rules]]
 type = "Text"

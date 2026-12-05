@@ -5,7 +5,7 @@ import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
 import { askAssistant } from './chat.js';
 import { adminRoute, assignLead } from './admin.js';
-import { crmRoute, inviteOpen, pushLead } from './crm.js';
+import { crmRoute, inviteOpen, pushLead, pushPending } from './crm.js';
 
 const BUYER_TTL = 180 * 86400;   // verified buyers stay unlocked for 6 months on that device
 const OTP_TTL = 600;             // code valid 10 minutes
@@ -26,6 +26,9 @@ export default {
     }
     for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
     return res;
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(pushPending(env));
   },
 };
 

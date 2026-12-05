@@ -758,7 +758,7 @@
         <div class="grid2"><label>API key<input name="apiKey" type="password" autocomplete="off" placeholder="${push.keySet ? 'Saved — leave blank to keep' : 'Paste the key from Reecosys'}"></label>
         <label>Project name <i>(exactly as in the CRM)</i><input name="project" value="${esc(push.project)}" placeholder="e.g. The Palm Unity"></label></div>
         <div class="grid2"><label>Sub-source<input name="subSource" value="${esc(push.subSource)}"></label>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:22px"><input type="checkbox" name="enabled" style="width:auto" ${push.enabled ? 'checked' : ''}> Send new clients automatically</label></div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:22px"><input type="checkbox" name="enabled" style="width:auto" ${push.enabled ? 'checked' : ''}> Send new clients automatically <i>(recommended)</i></label></div>
         <h4 style="margin:14px 0 4px">Channel partner tagging</h4>
         <p class="small" style="margin:0 0 8px">Clients who came through a channel partner are sent with that partner's contact number, so the CRM files them under the same CP. ${push.cpLinked} channel partner${push.cpLinked === 1 ? ' is' : 's are'} linked to Reecosys (import the CP export in Channel partners → Import list).</p>
         <div class="grid2"><label>CRM field for the CP <i>(as told by Reecosys)</i><input name="cpField" value="${esc(push.cpField)}" placeholder="e.g. channel_partner_contact_no — blank = don't send"></label>

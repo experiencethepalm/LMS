@@ -194,12 +194,12 @@ export async function revokeKey(env, id) {
 
 // ---------- Outbound: send verified website leads into the Reecosys CRM ----------
 const PUSH_URL = 'https://www.reecosys.com/api/Services/LeadNew';
-const PUSH_KEYS = ['push_api_key', 'push_project', 'push_sub_source', 'push_enabled', 'push_cp_field', 'push_cp_value'];
+const PUSH_KEYS = ['push_api_key', 'push_project', 'push_sub_source', 'push_auto', 'push_cp_field', 'push_cp_value'];
 
 async function getPush(env) {
   const rows = (await env.DB.prepare(`SELECT key, value FROM settings WHERE key IN (${PUSH_KEYS.map(() => '?').join(',')})`).bind(...PUSH_KEYS).all()).results;
   const m = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  return { key: m.push_api_key || '', project: m.push_project || '', subSource: m.push_sub_source || 'Unity Website', enabled: m.push_enabled === '1',
+  return { key: m.push_api_key || '', project: m.push_project || '', subSource: m.push_sub_source || 'Unity Website', enabled: m.push_auto !== '0',   // automatic by default
     cpField: m.push_cp_field ?? 'channel_partner_contact_no', cpValue: m.push_cp_value || 'phone' };
 }
 
@@ -217,7 +217,7 @@ export async function savePushSettings(request, env, me) {
   if (typeof b.apiKey === 'string' && b.apiKey.trim()) await put('push_api_key', clean(b.apiKey, 200));
   if (typeof b.project === 'string') await put('push_project', clean(b.project, 120));
   if (typeof b.subSource === 'string') await put('push_sub_source', clean(b.subSource, 80) || 'Unity Website');
-  if (typeof b.enabled === 'boolean') await put('push_enabled', b.enabled ? '1' : '0');
+  if (typeof b.enabled === 'boolean') await put('push_auto', b.enabled ? '1' : '0');
   if (typeof b.cpField === 'string') await put('push_cp_field', clean(b.cpField, 60));
   if (['phone', 'id', 'code', 'company'].includes(b.cpValue)) await put('push_cp_value', b.cpValue);
   return pushSettings(env);
@@ -288,4 +288,16 @@ function findLeadId(d, depth = 0) {
   }
   for (const v of Object.values(d)) { const f = findLeadId(v, depth + 1); if (f) return f; }
   return '';
+}
+
+// Safety net (runs every 10 minutes): any recent client that should be in the CRM but hasn't been sent yet.
+// Failed sends are not retried automatically — fix the cause, then use "Push to CRM".
+export async function pushPending(env) {
+  const s = await getPush(env);
+  if (!s.enabled || !s.key || !s.project) return;
+  const rows = (await env.DB.prepare(
+    `SELECT l.id FROM leads l WHERE l.crm_id IS NULL AND l.crm_push_status IS NULL AND (l.verified_at IS NOT NULL OR l.added_by IS NOT NULL)
+       AND l.created_at > ? AND NOT (COALESCE(l.internal,0)=1 OR (COALESCE(l.internal,0)=0 AND l.phone IN (SELECT phone FROM salespeople WHERE COALESCE(phone,'')!='')))
+       ORDER BY l.created_at LIMIT 25`).bind(now() - 3 * 86400).all()).results;
+  for (const r of rows) await pushLead(env, r.id).catch(() => {});
 }
