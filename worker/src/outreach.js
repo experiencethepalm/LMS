@@ -23,6 +23,13 @@ export async function addLeads(request, env, me, log, ctx) {
   const rows = (Array.isArray(b.leads) ? b.leads : [b]).slice(0, 500);
   if (!rows.length) return bad('Nothing to add.');
   const assigned = await pickAssignee(env, me, b.assigned_to);
+  // Optional: the client came through a channel partner (credited to them, and tagged to them in the CRM)
+  const cps = {};
+  const partnerOf = async (v) => {
+    const c = clean(v, 16).toUpperCase(); if (!c) return null;
+    if (!(c in cps)) cps[c] = (await env.DB.prepare("SELECT code FROM salespeople WHERE code=? AND role='channel_partner' AND active=1").bind(c).first())?.code || null;
+    return cps[c];
+  };
   const by = await staffName(env, me.code);
   const t = now();
   const created = [], existing = [], invalid = [], seen = new Set();
@@ -33,10 +40,12 @@ export async function addLeads(request, env, me, log, ctx) {
     seen.add(phone);
     const ex = await env.DB.prepare('SELECT id, name FROM leads WHERE phone=?').bind(phone).first();
     if (ex) { existing.push({ row: i + 1, id: ex.id, name: ex.name, phone }); continue; }
+    const cp = await partnerOf(r.partner || b.partner);
+    if ((r.partner || b.partner) && !cp) { invalid.push({ row: i + 1, name, phone, reason: 'Channel partner not found' }); continue; }
     const res = await env.DB.prepare(
       'INSERT INTO leads (phone, name, email, source, notes, assigned_to, first_ref, last_ref, share_id, invite_id, added_by, created_at, last_seen, sessions) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0)'
     ).bind(phone, name, clean(r.email, 120) || null, clean(r.source, 80) || 'Manual', clean(r.notes, 1000) || null,
-      assigned, assigned, assigned, newShareId(), newShareId(), me.code, t, t).run();
+      assigned, cp || assigned, cp || assigned, newShareId(), newShareId(), me.code, t, t).run();
     const id = res.meta.last_row_id;
     await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(id, 'staff_added', by, 0, t).run();
     created.push({ id, name, phone });

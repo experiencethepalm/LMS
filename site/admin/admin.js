@@ -254,6 +254,8 @@
         <label>Name *<input name="name" required maxlength="80" autocomplete="off"></label>
         <label>WhatsApp number *<input name="phone" required inputmode="tel" placeholder="10-digit mobile" autocomplete="off"></label>
         <label>Email<input name="email" type="email" autocomplete="off"></label>
+        <label>Channel partner <i>(optional — if the client came through one)</i><input name="partner" list="cpList" placeholder="Type a partner's name, firm or number" autocomplete="off">
+          <datalist id="cpList">${team.filter((u) => u.role === 'channel_partner' && u.active).map((u) => `<option value="${esc(u.name)}${u.company ? ` — ${esc(u.company)}` : ''}${u.phone ? ` · ${esc(u.phone)}` : ''}"></option>`).join('')}</datalist></label>
         <label>Notes<textarea name="notes" rows="3"></textarea></label>
         ${assignField()}
         <label class="chk"><input type="checkbox" name="send" checked> Send the project brief on WhatsApp now</label>
@@ -263,8 +265,19 @@
     $('#acForm').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target, v = (n) => f.elements[n] ? f.elements[n].value : '';
       $('.error', f).textContent = '';
+      // match the typed partner to a channel partner
+      const pv = v('partner').trim();
+      let partner = '';
+      if (pv) {
+        const cps = team.filter((u) => u.role === 'channel_partner' && u.active);
+        const label = (u) => `${u.name}${u.company ? ` — ${u.company}` : ''}${u.phone ? ` · ${u.phone}` : ''}`;
+        const digits = pv.replace(/\D/g, '');
+        const hit = cps.find((u) => label(u) === pv) || cps.find((u) => u.name.toLowerCase() === pv.toLowerCase()) || (digits.length >= 10 ? cps.find((u) => u.phone && digits.endsWith(u.phone)) : null);
+        if (!hit) { $('.error', f).textContent = 'Pick the channel partner from the list (or leave it empty).'; return; }
+        partner = hit.code;
+      }
       try {
-        const r = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), notes: v('notes'), assigned_to: v('assigned_to') }) });
+        const r = await api('/api/admin/leads', { method: 'POST', body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), notes: v('notes'), assigned_to: v('assigned_to'), partner }) });
         if (r.invalid.length) { $('.error', f).textContent = r.invalid[0].reason; return; }
         if (r.existing.length) { toast(`Already in the list as ${r.existing[0].name}`); openLead(r.existing[0].id); return; }
         const id = r.created[0].id;

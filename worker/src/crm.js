@@ -250,7 +250,7 @@ export async function pushLead(env, leadId, force = false) {
     country_code: '91',
     project_name: s.project,
     sub_source: s.subSource,
-    remarks: [l.verified_at ? `Verified on WhatsApp at unity.thepalm.in` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
+    remarks: [l.verified_at ? `Verified on WhatsApp at unity.thepalm.in` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by || l.src_role === 'channel_partner' ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
     utm_source: l.gclid ? 'Google Ads' : l.src_role === 'channel_partner' ? l.src_name : srcName || 'unity.thepalm.in',
     utm_campaign: srcCampaign || '',
     utm_gclid: l.gclid || '',
