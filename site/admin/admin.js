@@ -25,8 +25,19 @@
   const fromLocalInput = (v) => (v ? Math.floor(new Date(v).getTime() / 1000) : 0);
   const tomorrow11 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(11, 0, 0, 0); return Math.floor(d / 1000); };
 
+  // Thin progress bar at the top while anything is loading
+  let busyN = 0, busyT = null;
+  const busy = (d) => {
+    busyN = Math.max(0, busyN + d);
+    const bar = document.getElementById('topProgress'); if (!bar) return;
+    clearTimeout(busyT);
+    if (busyN) busyT = setTimeout(() => bar.classList.add('on'), 120); else bar.classList.remove('on');
+  };
   async function api(path, opts = {}) {
-    const res = await fetch(C.API_BASE + path, { ...opts, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) } });
+    busy(1);
+    let res;
+    try { res = await fetch(C.API_BASE + path, { ...opts, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) } }); }
+    finally { busy(-1); }
     if (res.status === 401 && token) { logout(); throw new Error('Session expired'); }
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'Something went wrong');
@@ -239,14 +250,14 @@
         <select id="fScope"><option value="all">All clients</option><option value="mine">My clients</option><option value="partners">Via channel partners</option><option value="unassigned">Unassigned</option><option value="internal">Team & test entries (hidden)</option>${staff().map((u) => `<option value="user:${u.code}">${esc(u.name)}'s clients</option>`).join('')}${partners().map((u) => `<option value="user:${u.code}">Via ${esc(u.name)}</option>`).join('')}</select>
         <select id="fPri"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option></select>
         <select id="fStatus"><option value="">All statuses</option>${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-      </div><div class="btnrow tb-actions"><button class="btn primary sm" id="addClient" aria-label="Add client">＋<span class="t-full"> Add client</span></button><button class="btn ghost sm" id="importClients" aria-label="Import clients">⇪<span class="t-full"> Import</span></button><button class="btn ghost sm" id="refresh" aria-label="Refresh">↻<span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
+      </div><div class="btnrow tb-actions"><button class="btn primary sm" id="addClient" aria-label="Add client">＋<span class="t-full"> Add client</span></button><button class="btn ghost sm" id="importClients" aria-label="Import clients">⇪<span class="t-full"> Import</span></button><button class="btn ghost sm btn-refresh" id="refresh" aria-label="Refresh"><span class="ic">↻</span><span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
       <div class="stats" id="stats"></div>
       <div id="crmBulk"></div>
       <table class="list"><thead><tr><th>Priority</th><th>Client</th><th class="hide-m">Came via</th><th class="hide-m">Signals</th><th class="hide-m">Status</th><th class="hide-m">Next follow-up</th></tr></thead><tbody id="leadRows"></tbody></table>`;
     $('#fScope').value = clientScope;
     ['#q', '#fPri', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderLeads));
     $('#fScope').onchange = (e) => { clientScope = e.target.value; loadLeads(); };
-    $('#refresh').onclick = loadLeads;
+    $('#refresh').onclick = (e) => refreshWith(e.currentTarget, loadLeads);
     $('#addClient').onclick = addClientForm;
     $('#importClients').onclick = importForm;
     $('#exportCsv').onclick = async () => {
@@ -254,6 +265,13 @@
       const url = URL.createObjectURL(await res.blob()); const a = document.createElement('a'); a.href = url; a.download = 'unity-clients.csv'; a.click();
     };
     loadLeads();
+  }
+  // Refresh buttons: spin, disable, then confirm
+  async function refreshWith(btn, fn) {
+    if (btn.classList.contains('loading')) return;
+    btn.classList.add('loading'); btn.disabled = true;
+    try { await fn(); toast('Updated'); } catch (err) { toast(err.message); }
+    finally { btn.classList.remove('loading'); btn.disabled = false; }
   }
   async function loadLeads() {
     const d = await api(`/api/admin/leads?scope=${encodeURIComponent(clientScope)}`);
@@ -759,7 +777,7 @@
     $('#view').innerHTML = `<div class="toolbar"><div class="left">
         <select id="dbgSvc"><option value="">All calls</option><option>Reecosys (lead push)</option><option>Reecosys → us</option><option>Wati (project brief)</option></select>
         <input id="dbgQ" placeholder="Search number, name, lead # or text" style="min-width:240px">
-      </div><button class="btn ghost sm" id="dbgRefresh">↻ Refresh</button></div>
+      </div><button class="btn ghost sm btn-refresh" id="dbgRefresh"><span class="ic">↻</span> Refresh</button></div>
       <p class="small" style="margin:0 0 10px">Every call we send to Reecosys and Wati, and every call Reecosys makes to us — with the exact parameters and the reply. Keys are masked. Tap a row for details.</p>
       <div id="dbgList"><p class="empty">Loading…</p></div>`;
     let last = 0, rows = [];
@@ -783,7 +801,7 @@
       if ($('#dbgMore')) $('#dbgMore').onclick = () => load(true);
     };
     let tmr; $('#dbgQ').oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => load(), 350); };
-    $('#dbgSvc').onchange = () => load(); $('#dbgRefresh').onclick = () => load();
+    $('#dbgSvc').onchange = () => load(); $('#dbgRefresh').onclick = (e) => refreshWith(e.currentTarget, () => load());
     load();
   }
 

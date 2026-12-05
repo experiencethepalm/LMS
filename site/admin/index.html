@@ -50,6 +50,19 @@
     .dbg-body h5 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7A5F51; }
     .dbg-body pre { margin: 0; background: #F7F4EF; border-radius: 8px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
     @media (max-width: 720px) { .dbg-body { grid-template-columns: 1fr; } }
+    /* buttons that look pressable */
+    .btn.ghost { background: #fff; border: 1px solid #D9D1C4; box-shadow: 0 1px 2px rgba(60,40,20,.08); cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s, transform .05s; }
+    .btn.ghost:hover { background: #F7F3EC; border-color: #C4B8A6; }
+    .btn.ghost:active { transform: translateY(1px); box-shadow: none; }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn-refresh .ic { display: inline-block; font-size: 1.05em; line-height: 1; }
+    .btn-refresh.loading .ic { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* top loading bar */
+    #topProgress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; overflow: hidden; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #topProgress.on { opacity: 1; }
+    #topProgress::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; background: #2F4A3A; border-radius: 2px; animation: tp 1s ease-in-out infinite; }
+    @keyframes tp { 0% { left: -40%; } 100% { left: 100%; } }
     .crm-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
     .stat-btn.on { background: var(--green, #2F4A3A); border-color: var(--green, #2F4A3A); color: #fff; }
     .stat-btn.on span { color: rgba(255,255,255,.8); }
@@ -215,6 +228,7 @@ a.btn{text-decoration:none}
 </style>
 </head>
 <body>
+  <div id="topProgress" aria-hidden="true"></div>
   <header class="topbar"><span class="brand"><img src="icons/favicon-32.png" alt="" class="brand-ic"><span>THE PALM <b>UNITY</b><span class="t-full"> · DASHBOARD</span></span></span><span class="top-right"><button class="btn ghost xs hidden" id="installBtn" aria-label="Install app"><span class="t-full">Install app</span><span class="t-short">Get app</span></button><span id="who" class="small"></span></span></header>
 
   <div class="login card" id="loginView">
@@ -246,6 +260,6 @@ a.btn{text-decoration:none}
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="../config.js?v=28"></script>
-  <script src="admin.js?v=50"></script>
+  <script src="admin.js?v=51"></script>
 </body>
 </html>
