@@ -135,7 +135,10 @@
     loadFollowups();
   }
   async function loadFollowups() {
-    const [open, done] = await Promise.all([api(`/api/admin/followups?who=${fuWho}&status=open`), api(`/api/admin/followups?who=${fuWho}&status=done`)]);
+    const [open, done, ld] = await Promise.all([api(`/api/admin/followups?who=${fuWho}&status=open`), api(`/api/admin/followups?who=${fuWho}&status=done`), api('/api/admin/leads?scope=all').catch(() => ({ leads: [] }))]);
+    // Website inquiries nobody has marked as followed up yet
+    const owner = fuWho === 'all' ? null : fuWho === 'mine' ? me.code : fuWho;
+    const waiting = ld.leads.filter((l) => l.needs_followup && (!owner || l.assigned_to === owner)).sort((a, b) => b.score - a.score);
     const t = open.now, endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d / 1000; })();
     const groups = [
       ['overdue', 'Overdue', open.followups.filter((f) => f.due_at < t)],
@@ -143,11 +146,24 @@
       ['upcoming', 'Upcoming', open.followups.filter((f) => f.due_at > endToday)],
       ['done', 'Recently completed', done.followups.slice(0, 30)],
     ];
-    const n = groups[0][2].length + groups[1][2].length;
+    const n = groups[0][2].length + groups[1][2].length + waiting.length;
     const c = $('#fuCount'); if (c) { c.textContent = n; c.classList.toggle('hidden', !n); }
-    $('#fuList').innerHTML = groups.map(([k, label, items]) => `<div class="fu-group ${k}"><h3>${label} <span class="n">${items.length}</span></h3>
-      ${items.map((f) => fuCard(f, t)).join('') || `<p class="small" style="margin:0 0 8px">${k === 'overdue' ? 'Nothing overdue 👍' : 'Nothing here.'}</p>`}</div>`).join('');
+    const waitCard = (l) => `<div class="fu late" data-wl="${l.id}">
+      <div class="fu-ic"><span class="pri ${l.priority}">${l.priority}</span></div>
+      <div class="fu-main"><b>New inquiry · <a class="lnk" data-lead="${l.id}">${esc(l.name)}</a></b>
+        <span class="small">${l.reactivated_at && l.followed_up_at ? 'Came back to the page' : 'Not followed up yet'} · ${l.source_user_name ? `via ${esc(l.source_user_name)}` : esc(l.added_by ? l.source || 'Manual' : 'Website')} · ${esc(l.assigned_name || 'Unassigned')}</span></div>
+      <div class="fu-when late">${day(l.verified_at || l.created_at)}<br>${time(l.verified_at || l.created_at)}</div>
+      <div class="fu-actions"><a class="btn ghost xs" href="tel:+91${esc(l.phone)}">Call</a><a class="btn ghost xs" href="https://wa.me/91${esc(l.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn primary xs" data-act="fudone">Mark followed up</button></div>
+    </div>`;
+    $('#fuList').innerHTML = groups.map(([k, label, items]) => `<div class="fu-group ${k}"><h3>${label} <span class="n">${items.length + (k === 'overdue' ? waiting.length : 0)}</span></h3>
+      ${k === 'overdue' ? waiting.map(waitCard).join('') : ''}${items.map((f) => fuCard(f, t)).join('') || (k === 'overdue' && waiting.length ? '' : `<p class="small" style="margin:0 0 8px">${k === 'overdue' ? 'Nothing overdue 👍' : 'Nothing here.'}</p>`)}</div>`).join('');
     bindFuCards($('#fuList'), loadFollowups);
+    $$('#fuList [data-wl] [data-act="fudone"]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      await api(`/api/admin/leads/${b.closest('[data-wl]').dataset.wl}`, { method: 'PATCH', body: JSON.stringify({ followed_up: Math.floor(Date.now() / 1000) }) });
+      toast('Follow-up recorded'); loadFollowups();
+    }));
   }
   function fuCard(f, t = Date.now() / 1000, compact) {
     const late = f.status === 'open' && f.due_at < t;
