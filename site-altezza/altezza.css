@@ -18,7 +18,7 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .d-brand { display: flex; align-items: center; gap: 14px; }
 .d-scope .d-brand img { width: auto; object-fit: contain; }
 .d-scope .d-brand .d-palm { height: 28px; }
-.d-scope .d-brand .d-alt { height: 20px; }
+.d-scope .d-brand .d-alt { height: 28px; }
 .d-brand i { width: 1px; height: 30px; background: var(--line); }
 .d-mast nav { display: flex; align-items: center; gap: clamp(14px, 3vw, 48px); font-size: .9rem; }
 .d-outline { border: 1px solid currentColor; padding: 12px 19px; display: inline-flex; justify-content: center; align-items: center; min-height: 46px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
@@ -94,7 +94,7 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
   .d-hero { min-height: 65svh; }
   .d-hero-bottom { align-items: start; flex-direction: column; }
   .d-scope .d-brand .d-palm { height: 23px; }
-  .d-scope .d-brand .d-alt { height: 15px; }
+  .d-scope .d-brand .d-alt { height: 23px; }
   .d-brand { gap: 10px; }
   .d-brand i { height: 24px; }
   .d-intro, .d-homes { grid-template-columns: 1fr; gap: 24px; }
