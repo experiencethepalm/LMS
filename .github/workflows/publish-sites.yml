@@ -1,0 +1,44 @@
+name: Publish admin & Altezza sites
+# The code lives here; each custom domain needs its own GitHub Pages repository,
+# so the built pages are pushed to the gh-pages branch of those repositories.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'site-altezza/**', '.github/workflows/publish-sites.yml']
+  workflow_dispatch:
+concurrency:
+  group: publish-sites
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.SITES_DEPLOY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build admin.thepalm.in
+        run: |
+          mkdir -p dist/admin/assets
+          cp -r site/admin/. dist/admin/
+          cp site/config.js site/styles.css dist/admin/
+          cp -r site/assets/fonts dist/admin/assets/fonts
+          sed -i 's#"/admin/?source=app"#"/?source=app"#; s#"scope": "/admin/"#"scope": "/"#' dist/admin/manifest.webmanifest
+          echo "admin.thepalm.in" > dist/admin/CNAME
+          touch dist/admin/.nojekyll
+      - name: Build altezza.thepalm.in
+        run: |
+          mkdir -p dist/altezza
+          cp -r site-altezza/. dist/altezza/
+          touch dist/altezza/.nojekyll
+      - name: Push to the Pages repositories
+        run: |
+          push() {
+            cd "dist/$1"
+            git init -q -b gh-pages
+            git -c user.name="The Palm Group" -c user.email="noreply@thepalm.in" add -A
+            git -c user.name="The Palm Group" -c user.email="noreply@thepalm.in" commit -qm "Publish from LMS ${GITHUB_SHA::7}"
+            git push -q --force "https://x-access-token:${TOKEN}@github.com/experiencethepalm/$2.git" gh-pages
+            cd - >/dev/null
+          }
+          push admin admin-site
+          push altezza altezza-site
