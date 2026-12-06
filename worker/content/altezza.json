@@ -3,204 +3,24 @@
  "project": {
   "name": "The Palm ALTEZZA",
   "shortName": "ALTEZZA",
-  "tagline": "Ready-to-move homes on Palm Road, near Sargasan Crossroad",
+  "tagline": "3 BHK Signature Homes on Palm Road, near Sargasan Crossroad · Ready Possession",
   "location": "Sargasan, Gandhinagar",
   "developer": "The Palm Group",
   "type": "Exclusive residential project",
   "possession": "Ready Possession",
   "homes": "3 BHK · 4 BHK Sky Villas",
   "rera": "PR/GJ/GANDHINAGAR/GANDHINAGAR/Others/RAA10315/130622",
-  "about": "The Palm ALTEZZA is a completed, ready-to-move address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, just two on each floor and open on all sides, with a personal foyer and lift, a separate service entry, and 82% of the land kept open for landscape and amenities — a vehicle-free ground floor, pool, theatre, gym and gardens you can walk through today."
+  "about": "The Palm ALTEZZA is a Ready Possession address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, just two on each floor and open on all sides, with a personal foyer and lift, a separate service entry, and 82% of the land kept open for landscape and amenities — a vehicle-free ground floor, pool, theatre, gym and gardens you can walk through today."
  },
  "highlights": [],
  "gallery": [
-  {
-   "src": "assets/img/altezza-aerial-day.webp",
-   "thumb": "assets/img/altezza-aerial-day-800.webp",
-   "w": 1600,
-   "h": 1200,
-   "alt": "Altezza residential towers by The Palm on Palm Road, Sargasan, Gandhinagar",
-   "caption": "The towers",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-aerial-dusk.webp",
-   "thumb": "assets/img/altezza-aerial-dusk-800.webp",
-   "w": 1600,
-   "h": 1200,
-   "alt": "Altezza towers and pool deck at dusk, Sargasan, Gandhinagar",
-   "caption": "At dusk",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-aerial-pool.webp",
-   "thumb": "assets/img/altezza-aerial-pool-800.webp",
-   "w": 1600,
-   "h": 1200,
-   "alt": "Aerial view of the swimming pool and landscaped gardens at Altezza",
-   "caption": "Pool & gardens",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-entrance.webp",
-   "thumb": "assets/img/altezza-entrance-800.webp",
-   "w": 1600,
-   "h": 1103,
-   "alt": "Entrance and boundary wall of Altezza on Palm Road, Sargasan",
-   "caption": "Entrance",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-center-square.webp",
-   "thumb": "assets/img/altezza-center-square-800.webp",
-   "w": 1600,
-   "h": 1145,
-   "alt": "Center square between the towers at Altezza with planters and seating",
-   "caption": "Center square",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-pool.webp",
-   "thumb": "assets/img/altezza-pool-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Overflow swimming pool at Altezza, Gandhinagar",
-   "caption": "Swimming pool",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-pool-evening.webp",
-   "thumb": "assets/img/altezza-pool-evening-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Swimming pool and clubhouse at Altezza in the evening",
-   "caption": "Pool at evening",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-amphitheatre.webp",
-   "thumb": "assets/img/altezza-amphitheatre-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Amphitheatre steps beside the pool at Altezza",
-   "caption": "Amphitheatre",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-zen-garden.webp",
-   "thumb": "assets/img/altezza-zen-garden-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Zen garden with wall fountain at Altezza",
-   "caption": "Zen garden",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-garden-walk.webp",
-   "thumb": "assets/img/altezza-garden-walk-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Landscaped garden walk at Altezza at sunset",
-   "caption": "Garden walk",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-gazebo.webp",
-   "thumb": "assets/img/altezza-gazebo-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Gazebo seating beside the sports zone at Altezza",
-   "caption": "Gazebo",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-julla-court.webp",
-   "thumb": "assets/img/altezza-julla-court-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Julla court with swings at Altezza",
-   "caption": "Julla court",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-badminton.webp",
-   "thumb": "assets/img/altezza-badminton-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Synthetic badminton court at Altezza",
-   "caption": "Badminton court",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-box-cricket.webp",
-   "thumb": "assets/img/altezza-box-cricket-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Box cricket pitch at Altezza",
-   "caption": "Box cricket",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-kids-play.webp",
-   "thumb": "assets/img/altezza-kids-play-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Children’s play area at Altezza",
-   "caption": "Kids play area",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-theatre.webp",
-   "thumb": "assets/img/altezza-theatre-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Private theatre with recliner seating at Altezza",
-   "caption": "Theatre",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-games.webp",
-   "thumb": "assets/img/altezza-games-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Indoor games room with billiards and table tennis at Altezza",
-   "caption": "Indoor games",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-gym.webp",
-   "thumb": "assets/img/altezza-gym-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Fitness studio at Altezza, Gandhinagar",
-   "caption": "Gym",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-lounge.webp",
-   "thumb": "assets/img/altezza-lounge-800.webp",
-   "w": 1600,
-   "h": 1067,
-   "alt": "Clubhouse lounge at Altezza",
-   "caption": "Lounge",
-   "group": "project"
-  },
-  {
-   "src": "assets/img/altezza-lawn.webp",
-   "thumb": "assets/img/altezza-lawn-800.webp",
-   "w": 1600,
-   "h": 964,
-   "alt": "Landscaped lawn at Altezza in the evening",
-   "caption": "Lawn",
-   "group": "project"
-  },
   {
    "src": "assets/img/altezza-sample-living.webp",
    "thumb": "assets/img/altezza-sample-living-800.webp",
    "w": 1600,
    "h": 1067,
    "alt": "Living room of the furnished sample home at Altezza",
-   "caption": "Sample home · Living",
+   "caption": "Living",
    "group": "home"
   },
   {
@@ -209,7 +29,7 @@
    "w": 1600,
    "h": 1067,
    "alt": "Living and dining area of the sample 3 BHK home at Altezza",
-   "caption": "Sample home · Living & dining",
+   "caption": "Living & dining",
    "group": "home"
   },
   {
@@ -218,7 +38,7 @@
    "w": 1600,
    "h": 1067,
    "alt": "Dining area of the sample home at Altezza",
-   "caption": "Sample home · Dining",
+   "caption": "Dining",
    "group": "home"
   },
   {
@@ -227,7 +47,7 @@
    "w": 1600,
    "h": 1061,
    "alt": "Kitchen of the sample home at Altezza",
-   "caption": "Sample home · Kitchen",
+   "caption": "Kitchen",
    "group": "home"
   },
   {
@@ -236,7 +56,7 @@
    "w": 1600,
    "h": 1057,
    "alt": "Master bedroom of the sample home at Altezza",
-   "caption": "Sample home · Master bedroom",
+   "caption": "Master bedroom",
    "group": "home"
   },
   {
@@ -245,7 +65,7 @@
    "w": 1600,
    "h": 1067,
    "alt": "Bedroom of the sample home at Altezza",
-   "caption": "Sample home · Bedroom",
+   "caption": "Bedroom",
    "group": "home"
   },
   {
@@ -254,7 +74,7 @@
    "w": 1067,
    "h": 1600,
    "alt": "Bathroom of the sample home at Altezza",
-   "caption": "Sample home · Bathroom",
+   "caption": "Bathroom",
    "group": "home"
   },
   {
@@ -263,7 +83,7 @@
    "w": 1067,
    "h": 1600,
    "alt": "Balcony of the sample home at Altezza",
-   "caption": "Sample home · Balcony",
+   "caption": "Balcony",
    "group": "home"
   },
   {
@@ -272,7 +92,7 @@
    "w": 1600,
    "h": 1105,
    "alt": "Entrance foyer of the sample home at Altezza",
-   "caption": "Sample home · Foyer",
+   "caption": "Foyer",
    "group": "home"
   }
  ],
@@ -556,5 +376,9 @@
  "visit": {
   "heading": "Walk through Altezza today",
   "text": "It's ready. See the homes, the gardens and the furnished sample home with our team — pick a slot, or call / WhatsApp for the same day."
- }
+ },
+ "galleryTitle": "The sample home",
+ "galleryNav": "Sample home",
+ "galleryIntro": "The furnished sample home at ALTEZZA, as it stands on site.",
+ "storyNav": "Gallery"
 }

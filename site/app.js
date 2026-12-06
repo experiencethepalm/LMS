@@ -203,7 +203,7 @@
     const plansByConfig = [...new Set(c.floorplans.map((f) => f.config))];
     const yt = c.walkthrough?.youtubeId;
 
-    $('#secnav').innerHTML = SECTIONS.map(([id, label]) => `<a href="#${id}" data-nav="${id}">${label}</a>`).join('');
+    $('#secnav').innerHTML = SECTIONS.map(([id, label]) => `<a href="#${id}" data-nav="${id}">${id === 'gallery' && c.galleryNav ? esc(c.galleryNav) : id === 'story' && c.storyNav ? esc(c.storyNav) : label}</a>`).join('');
     $('#secnav').classList.remove('hidden');
     $('#project').innerHTML = `
 
@@ -218,7 +218,7 @@
       </div>
 
       <div class="sec" id="gallery" data-track="gallery">
-        <h2>Gallery</h2>
+        <h2>${esc(c.galleryTitle || 'Gallery')}</h2>${c.galleryIntro ? `<p class="sec-intro">${esc(c.galleryIntro)}</p>` : ''}
         <div class="gallery">${c.gallery.map((g, i) => `<figure class="ph" data-label="${esc(g.caption)}" data-gal="${i}"><img alt="${esc(g.alt || g.caption)}" data-src="${esc(g.thumb || g.src)}"${g.thumb ? ` data-srcset="${esc(g.thumb)} 800w, ${esc(g.src)} 1920w" sizes="(max-width: 760px) 66vw, 500px"` : ''} width="${g.w || 800}" height="${g.h || 450}" loading="lazy" decoding="async" /><figcaption>${esc(g.caption)}</figcaption></figure>`).join('')}</div>
         ${yt ? `<h3 style="margin-top:22px">Walkthrough</h3><div class="video" id="walkthrough"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="${esc(p.name)} walkthrough" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
       </div>
