@@ -12,25 +12,28 @@ body.altezza {
 .altezza .brand-logo { height: 22px; width: auto; display: block; }
 .altezza .brand i { font-style: normal; font-size: 11px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
 
-/* ---------- hook: editorial spread ---------- */
-.ax-ed { position: relative; height: min(118vh, 1040px); min-height: 720px; max-width: 1280px; margin: 0 auto; overflow: hidden; }
-.ax-ed-copy { position: absolute; left: 5%; top: 10%; width: 34%; z-index: 3; }
-.ax-ed h1 { margin: 0; font-weight: 500; }
-.ax-eyebrow { display: block; font: 500 11.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--sand); margin-bottom: 22px; }
-.ax-logo { display: block; width: min(320px, 100%); height: auto; margin-bottom: 18px; }
-.ax-line { display: block; font: 500 clamp(26px, 2.8vw, 38px)/1.15 var(--serif); color: var(--ink); }
-.ax-line em { color: var(--green); font-style: italic; }
-.ax-sub { margin: 16px 0 0; font-size: 14.5px; color: var(--muted); max-width: 330px; }
-.ax-ph { position: absolute; margin: 0; z-index: 2; transform: translateY(calc(var(--dy, 0px) + var(--in, 30px))); opacity: 0; transition: opacity 1.1s ease, --in 1.1s ease; }
-.ax-ed.in .ax-ph { opacity: 1; --in: 0px; }
-.ax-ph img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2px; box-shadow: 0 18px 40px -24px rgba(40, 30, 20, .45); }
-.ax-ph figcaption { margin-top: 8px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.ax-ph.ph1 { left: 44%; top: 6%; width: 50%; aspect-ratio: 4 / 3; transition-delay: .05s; }
-.ax-ph.ph2 { left: 6%; top: 56%; width: 31%; aspect-ratio: 3 / 2; transition-delay: .25s; }
-.ax-ph.ph3 { left: 40%; top: 66%; width: 22%; aspect-ratio: 4 / 5; transition-delay: .4s; }
-.ax-ph.ph4 { left: 70%; top: 70%; width: 17%; aspect-ratio: 3 / 4; transition-delay: .55s; }
-.ax-ph img { aspect-ratio: inherit; }
-@property --in { syntax: '<length>'; inherits: true; initial-value: 30px; }
+/* header floats over the photograph until you scroll past it */
+.altezza .topbar { position: fixed; left: 0; right: 0; top: 0; background: transparent; border-bottom-color: transparent; transition: background .35s ease, border-color .35s ease; }
+.altezza .topbar .brand-logo { filter: brightness(0) invert(1); transition: filter .35s ease; }
+.altezza .topbar .brand i, .altezza .topbar .icon-btn { color: rgba(255,255,255,.88); transition: color .35s ease; }
+.altezza.solid .topbar { background: var(--bg); border-bottom-color: var(--line); }
+.altezza.solid .topbar .brand-logo { filter: none; }
+.altezza.solid .topbar .brand i, .altezza.solid .topbar .icon-btn { color: var(--muted); }
+.altezza.solid .topbar .icon-btn { color: var(--ink); }
+.altezza main.wrap { padding-top: 49px; }
+
+/* ---------- hook: one quiet full-screen photograph ---------- */
+.ax-q { position: relative; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; background: #16171A; color: #fff; }
+.ax-q-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; transform: scale(1.06); animation: axq-settle 9s cubic-bezier(.2,.6,.2,1) forwards; }
+@keyframes axq-settle { to { transform: scale(1); } }
+.ax-q-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,15,17,.10) 0%, rgba(14,15,17,.05) 45%, rgba(14,15,17,.62) 100%); }
+.ax-q-copy { position: absolute; left: 0; right: 0; bottom: 13%; text-align: center; opacity: 0; animation: axq-in 1.6s ease .5s forwards; }
+.ax-q h1 { margin: 0; font-weight: 400; }
+.ax-q-logo { display: block; width: min(300px, 62vw); height: auto; margin: 0 auto 18px; }
+.ax-q-line { display: block; font: 400 12px var(--sans); letter-spacing: .32em; text-transform: uppercase; color: rgba(255,255,255,.86); }
+.ax-q-hint { position: absolute; left: 50%; bottom: 22px; width: 1px; height: 34px; overflow: hidden; opacity: 0; animation: axq-in 1s ease 2s forwards; }
+.ax-q-hint i { position: absolute; inset: 0; background: linear-gradient(transparent, rgba(255,255,255,.85)); animation: drip 2.2s ease-in-out infinite; }
+@keyframes axq-in { to { opacity: 1; } }
 
 /* About + verification sit straight after the hook */
 .altezza .about { padding-top: 46px; }
@@ -45,17 +48,9 @@ body.altezza:has(#gate:not(.hidden)) .ax-also { display: none; }
 .addr { margin: 6px 0 4px; font-weight: 500; }
 
 @media (max-width: 760px) {
-  .ax-ed { height: auto; min-height: 0; padding: 34px 18px 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 12px; }
-  .ax-eyebrow { letter-spacing: .14em; font-size: 10.5px; }
-  .ax-ph, .ax-ph img { min-width: 0; max-width: 100%; }
-  .ax-ed-copy { position: static; width: auto; grid-column: 1 / -1; margin-bottom: 8px; }
-  .ax-logo { width: 220px; }
-  .ax-ph { position: static; width: auto !important; }
-  .ax-ph.ph1 { grid-column: 1 / -1; }
-  .ax-ph.ph2 { grid-column: 1 / -1; width: 82% !important; justify-self: end; }
-  .ax-ph.ph3 { aspect-ratio: 4 / 5; }
-  .ax-ph.ph4 { aspect-ratio: 4 / 5; margin-top: 36px; }
+  .ax-q-img { object-position: 42% 50%; }
+  .ax-q-line { letter-spacing: .22em; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ax-ph { transition: none; opacity: 1; transform: none !important; }
+  .ax-q-img, .ax-q-copy, .ax-q-hint { animation: none; transform: none; opacity: 1; }
 }
