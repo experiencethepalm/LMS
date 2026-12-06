@@ -89,7 +89,8 @@
     const mapEl = root.querySelector('[data-map]');
     const card = root.querySelector('[data-card]');
     const list = root.querySelector('[data-list]');
-    const home = [loc.unity.lng, loc.unity.lat];
+    const hp = loc.home || loc.unity;
+    const home = [hp.lng, hp.lat];
 
     try { await loadLib(); } catch {
       mapEl.innerHTML = `<div class="map-fallback">Map couldn't load. <a href="${esc(loc.mapsUrl)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
@@ -105,7 +106,7 @@
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors' }));
-      new maplibregl.Marker({ element: markerEl('um-home', 'unity', 'The Palm Unity'), anchor: 'bottom' }).setLngLat(home).addTo(map);
+      new maplibregl.Marker({ element: markerEl('um-home', 'unity', loc.homeName || 'The Palm Unity'), anchor: 'bottom' }).setLngLat(home).addTo(map);
       await new Promise((r) => (map.loaded() ? r() : map.once('load', r)));
       // keep the credits collapsed to an (i) button so they don't cover the map
       mapEl.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');

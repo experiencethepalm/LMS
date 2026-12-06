@@ -1,0 +1,560 @@
+{
+ "_note": "Altezza content (from the Altezza brochure and presentation plans). Unit areas and the number of homes available are still to be confirmed.",
+ "project": {
+  "name": "The Palm Altezza",
+  "shortName": "Altezza",
+  "tagline": "Ready-to-move homes on Palm Road, near Sargasan Crossroad",
+  "location": "Sargasan, Gandhinagar",
+  "developer": "The Palm Group",
+  "type": "Exclusive residential project",
+  "possession": "Ready to move",
+  "homes": "3 BHK · 4 BHK Sky Villas",
+  "rera": "PR/GJ/GANDHINAGAR/GANDHINAGAR/Others/RAA10315/130622",
+  "about": "The Palm Altezza is a completed, ready-to-move address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, just two on each floor and open on all sides, with a personal foyer and lift, a separate service entry, and 82% of the land kept open for landscape and amenities — a vehicle-free ground floor, pool, theatre, gym and gardens you can walk through today."
+ },
+ "highlights": [],
+ "gallery": [
+  {
+   "src": "assets/img/altezza-aerial-day.webp",
+   "thumb": "assets/img/altezza-aerial-day-800.webp",
+   "w": 1600,
+   "h": 1200,
+   "alt": "Altezza residential towers by The Palm on Palm Road, Sargasan, Gandhinagar",
+   "caption": "The towers",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-aerial-dusk.webp",
+   "thumb": "assets/img/altezza-aerial-dusk-800.webp",
+   "w": 1600,
+   "h": 1200,
+   "alt": "Altezza towers and pool deck at dusk, Sargasan, Gandhinagar",
+   "caption": "At dusk",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-aerial-pool.webp",
+   "thumb": "assets/img/altezza-aerial-pool-800.webp",
+   "w": 1600,
+   "h": 1200,
+   "alt": "Aerial view of the swimming pool and landscaped gardens at Altezza",
+   "caption": "Pool & gardens",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-entrance.webp",
+   "thumb": "assets/img/altezza-entrance-800.webp",
+   "w": 1600,
+   "h": 1103,
+   "alt": "Entrance and boundary wall of Altezza on Palm Road, Sargasan",
+   "caption": "Entrance",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-center-square.webp",
+   "thumb": "assets/img/altezza-center-square-800.webp",
+   "w": 1600,
+   "h": 1145,
+   "alt": "Center square between the towers at Altezza with planters and seating",
+   "caption": "Center square",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-pool.webp",
+   "thumb": "assets/img/altezza-pool-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Overflow swimming pool at Altezza, Gandhinagar",
+   "caption": "Swimming pool",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-pool-evening.webp",
+   "thumb": "assets/img/altezza-pool-evening-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Swimming pool and clubhouse at Altezza in the evening",
+   "caption": "Pool at evening",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-amphitheatre.webp",
+   "thumb": "assets/img/altezza-amphitheatre-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Amphitheatre steps beside the pool at Altezza",
+   "caption": "Amphitheatre",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-zen-garden.webp",
+   "thumb": "assets/img/altezza-zen-garden-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Zen garden with wall fountain at Altezza",
+   "caption": "Zen garden",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-garden-walk.webp",
+   "thumb": "assets/img/altezza-garden-walk-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Landscaped garden walk at Altezza at sunset",
+   "caption": "Garden walk",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-gazebo.webp",
+   "thumb": "assets/img/altezza-gazebo-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Gazebo seating beside the sports zone at Altezza",
+   "caption": "Gazebo",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-julla-court.webp",
+   "thumb": "assets/img/altezza-julla-court-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Julla court with swings at Altezza",
+   "caption": "Julla court",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-badminton.webp",
+   "thumb": "assets/img/altezza-badminton-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Synthetic badminton court at Altezza",
+   "caption": "Badminton court",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-box-cricket.webp",
+   "thumb": "assets/img/altezza-box-cricket-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Box cricket pitch at Altezza",
+   "caption": "Box cricket",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-kids-play.webp",
+   "thumb": "assets/img/altezza-kids-play-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Children’s play area at Altezza",
+   "caption": "Kids play area",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-theatre.webp",
+   "thumb": "assets/img/altezza-theatre-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Private theatre with recliner seating at Altezza",
+   "caption": "Theatre",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-games.webp",
+   "thumb": "assets/img/altezza-games-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Indoor games room with billiards and table tennis at Altezza",
+   "caption": "Indoor games",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-gym.webp",
+   "thumb": "assets/img/altezza-gym-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Fitness studio at Altezza, Gandhinagar",
+   "caption": "Gym",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-lounge.webp",
+   "thumb": "assets/img/altezza-lounge-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Clubhouse lounge at Altezza",
+   "caption": "Lounge",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-lawn.webp",
+   "thumb": "assets/img/altezza-lawn-800.webp",
+   "w": 1600,
+   "h": 964,
+   "alt": "Landscaped lawn at Altezza in the evening",
+   "caption": "Lawn",
+   "group": "project"
+  },
+  {
+   "src": "assets/img/altezza-sample-living.webp",
+   "thumb": "assets/img/altezza-sample-living-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Living room of the furnished sample home at Altezza",
+   "caption": "Sample home · Living",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-living-dining.webp",
+   "thumb": "assets/img/altezza-sample-living-dining-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Living and dining area of the sample 3 BHK home at Altezza",
+   "caption": "Sample home · Living & dining",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-dining.webp",
+   "thumb": "assets/img/altezza-sample-dining-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Dining area of the sample home at Altezza",
+   "caption": "Sample home · Dining",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-kitchen.webp",
+   "thumb": "assets/img/altezza-sample-kitchen-800.webp",
+   "w": 1600,
+   "h": 1061,
+   "alt": "Kitchen of the sample home at Altezza",
+   "caption": "Sample home · Kitchen",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-master.webp",
+   "thumb": "assets/img/altezza-sample-master-800.webp",
+   "w": 1600,
+   "h": 1057,
+   "alt": "Master bedroom of the sample home at Altezza",
+   "caption": "Sample home · Master bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-bedroom.webp",
+   "thumb": "assets/img/altezza-sample-bedroom-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Bedroom of the sample home at Altezza",
+   "caption": "Sample home · Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-bath.webp",
+   "thumb": "assets/img/altezza-sample-bath-800.webp",
+   "w": 1067,
+   "h": 1600,
+   "alt": "Bathroom of the sample home at Altezza",
+   "caption": "Sample home · Bathroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-balcony.webp",
+   "thumb": "assets/img/altezza-sample-balcony-800.webp",
+   "w": 1067,
+   "h": 1600,
+   "alt": "Balcony of the sample home at Altezza",
+   "caption": "Sample home · Balcony",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sample-foyer.webp",
+   "thumb": "assets/img/altezza-sample-foyer-800.webp",
+   "w": 1600,
+   "h": 1105,
+   "alt": "Entrance foyer of the sample home at Altezza",
+   "caption": "Sample home · Foyer",
+   "group": "home"
+  }
+ ],
+ "walkthrough": {
+  "youtubeId": "",
+  "note": "Add the Altezza film's YouTube ID when it is published"
+ },
+ "floorplans": [
+  {
+   "id": "signature",
+   "name": "Signature",
+   "config": "3 BHK",
+   "parking": 2,
+   "image": "assets/img/altezza-3bhk-plan.png",
+   "w": 2000,
+   "h": 1216,
+   "alt": "3 BHK unit plan, The Palm Altezza, Sargasan, Gandhinagar",
+   "rooms": [
+    {
+     "room": "Drawing",
+     "size": "17'8\" × 11'0\""
+    },
+    {
+     "room": "Dining",
+     "size": "14'8\" × 9'0\""
+    },
+    {
+     "room": "Kitchen",
+     "size": "11'7\" × 9'4\""
+    },
+    {
+     "room": "Wash",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "room": "Balcony",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "room": "Vestibule",
+     "size": "5'8\" × 4'5\""
+    },
+    {
+     "room": "Store",
+     "size": "4'0\" × 2'5\""
+    },
+    {
+     "room": "Master bedroom",
+     "size": "14'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "7'7\" × 5'5\""
+    },
+    {
+     "room": "Bedroom 2",
+     "size": "15'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "9'4\" × 5'5\""
+    },
+    {
+     "room": "Bedroom 3",
+     "size": "11'0\" × 10'6\""
+    },
+    {
+     "room": "Toilet",
+     "size": "6'0\" × 4'0\""
+    },
+    {
+     "room": "Passage",
+     "size": "5'3\" wide"
+    }
+   ],
+   "planNote": "Walk-out balconies on three sides, a puja space, a personal foyer with its own lift, and a separate service entry.",
+   "floorPlan": {
+    "image": "assets/img/altezza-cluster-plan.png",
+    "w": 2000,
+    "h": 675,
+    "tab": "Floor plan",
+    "caption": "Two homes per floor, each with its own foyer and lift",
+    "alt": "Typical floor cluster plan of The Palm Altezza with two homes per floor"
+   }
+  },
+  {
+   "id": "skyvilla",
+   "name": "Sky Villa",
+   "config": "4 BHK Sky Villa",
+   "parking": 2,
+   "image": "assets/img/altezza-skyvilla-lower-plan.png",
+   "w": 2000,
+   "h": 1179,
+   "tab": "Lower level",
+   "alt": "Sky Villa duplex lower level plan, The Palm Altezza, Gandhinagar",
+   "rooms": [
+    {
+     "room": "Living + dining (21 ft high)",
+     "size": "31'5\" × 19'8\""
+    },
+    {
+     "room": "Kitchen",
+     "size": "11'7\" × 9'9\""
+    },
+    {
+     "room": "Wash",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "room": "Powder room",
+     "size": "4'3\" × 4'0\""
+    },
+    {
+     "room": "Store",
+     "size": "4'0\" × 2'5\""
+    },
+    {
+     "room": "Master bedroom (lower)",
+     "size": "14'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "7'7\" × 5'5\""
+    },
+    {
+     "room": "Bedroom (lower)",
+     "size": "15'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "9'4\" × 5'5\""
+    },
+    {
+     "room": "Corridor bridge (upper)",
+     "size": "33'10\" × 4'10\""
+    },
+    {
+     "room": "Terrace (upper)",
+     "size": "20'0\" × 9'5\""
+    },
+    {
+     "room": "Master bedroom (upper)",
+     "size": "14'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "7'7\" × 5'5\""
+    },
+    {
+     "room": "Bedroom (upper)",
+     "size": "15'0\" × 11'0\""
+    },
+    {
+     "room": "Toilet",
+     "size": "9'4\" × 5'5\""
+    }
+   ],
+   "planNote": "A duplex with a 21-ft double-height living and dining hall, a corridor bridge above it and a private terrace.",
+   "floorPlan": {
+    "image": "assets/img/altezza-skyvilla-upper-plan.png",
+    "w": 2000,
+    "h": 1167,
+    "tab": "Upper level",
+    "caption": "Upper level · bridge over the double-height hall and a private terrace",
+    "alt": "Sky Villa duplex upper level plan, The Palm Altezza, Gandhinagar"
+   }
+  }
+ ],
+ "amenities": [
+  {
+   "group": "Leisure",
+   "items": [
+    "Theatre",
+    "Amphitheatre",
+    "Multipurpose hall & library",
+    "Indoor games"
+   ]
+  },
+  {
+   "group": "Wellness & fitness",
+   "items": [
+    "Swimming pool",
+    "Gym",
+    "Rooftop yoga deck",
+    "Zen garden"
+   ]
+  },
+  {
+   "group": "Sports & play",
+   "items": [
+    "Badminton court",
+    "Volleyball court",
+    "Box cricket",
+    "Children's play area"
+   ]
+  },
+  {
+   "group": "Open spaces",
+   "items": [
+    "Center square",
+    "Julla court",
+    "Gazebo",
+    "Barbeque area"
+   ]
+  }
+ ],
+ "amenityNotes": {
+  "Theatre": "29 sofa seats, 4K projection, Dolby Atmos",
+  "Swimming pool": "Overflow pool, 30 × 16.5 ft",
+  "Multipurpose hall": "For 150–200 guests"
+ },
+ "specifications": [
+  {
+   "item": "Structure",
+   "detail": [
+    "Earthquake and cyclone resistant RCC frame structure",
+    "Inside smooth mala plaster with white putty finish",
+    "External double-coat plaster with acrylic texture",
+    "Pest control treatment"
+   ]
+  },
+  {
+   "item": "Flooring",
+   "detail": [
+    "Vitrified tiles in drawing room and bedrooms",
+    "Full-body vitrified flooring in the wash area",
+    "China mosaic with waterproofing on the terrace",
+    "Waterproofing in all toilets; glazed tiles up to lintel level"
+   ]
+  },
+  {
+   "item": "Kitchen",
+   "detail": [
+    "Granite platform with stainless-steel sink",
+    "Designer glazed tile dado up to lintel level",
+    "Gas connection to every apartment"
+   ]
+  },
+  {
+   "item": "Toilets & plumbing",
+   "detail": [
+    "Premium bath fittings and sanitaryware",
+    "Concealed flush tank in all bathrooms"
+   ]
+  },
+  {
+   "item": "Doors & windows",
+   "detail": [
+    "Decorative teak-wood main door frame with veneer outside",
+    "Wooden frames with flush doors inside",
+    "Powder-coated aluminium windows with reflective toughened glass",
+    "Granite jamb and sill for all windows"
+   ]
+  },
+  {
+   "item": "Electrical",
+   "detail": [
+    "Concealed three-phase wiring with ISI copper wire and modular accessories",
+    "Distribution board with MCBs",
+    "Conduits for TV, telephone, internet and CCTV",
+    "Standby DG set for all services and amenities"
+   ]
+  },
+  {
+   "item": "Air conditioning",
+   "detail": [
+    "Pre-fitted copper piping, 4-core cable and drain pipe"
+   ]
+  }
+ ],
+ "paymentPlan": {
+  "note": "",
+  "milestones": []
+ },
+ "location": {
+  "address": "Opp. Pelican, Palm Road, Nr. Sargasan Crossroad, Gandhinagar",
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Altezza+The+Palm+Palm+Road+Sargasan+Gandhinagar",
+  "keyPlaces": [],
+  "categories": []
+ },
+ "visit": {
+  "heading": "Walk through Altezza today",
+  "text": "It's ready. See the homes, the gardens and the furnished sample home with our team — pick a slot, or call / WhatsApp for the same day."
+ }
+}

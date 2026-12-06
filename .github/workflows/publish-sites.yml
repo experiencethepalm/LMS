@@ -4,7 +4,7 @@ name: Publish admin & Altezza sites
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'site-altezza/**', '.github/workflows/publish-sites.yml']
+    paths: ['site/**', 'site-altezza/**', 'site-altezza-holding/**', 'tools-build-altezza.sh', '.github/workflows/publish-sites.yml']
   workflow_dispatch:
 concurrency:
   group: publish-sites
@@ -26,9 +26,9 @@ jobs:
           echo "admin.thepalm.in" > dist/admin/CNAME
           touch dist/admin/.nojekyll
       - name: Build altezza.thepalm.in
+        # The new page goes live once site-altezza/.live exists; until then the holding page is published.
         run: |
-          mkdir -p dist/altezza
-          cp -r site-altezza/. dist/altezza/
+          if [ -f site-altezza/.live ]; then ./tools-build-altezza.sh dist/altezza live; rm -f dist/altezza/.live; else mkdir -p dist/altezza && cp -r site-altezza-holding/. dist/altezza/; fi
           touch dist/altezza/.nojekyll
       - name: Push to the Pages repositories
         run: |

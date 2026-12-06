@@ -21,7 +21,7 @@
   let device = store.get('unity_dev');
   if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, '').slice(0, 24); store.set('unity_dev', device); }
   if (incomingRef && incomingRef !== myShareId) {
-    fetch(C.API_BASE + '/api/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: incomingRef, device }), keepalive: true }).catch(() => {});
+    if (!C.PREVIEW) fetch(C.API_BASE + '/api/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: incomingRef, device }), keepalive: true }).catch(() => {});
   }
   const source = params.get('utm_source') ? [params.get('utm_source'), params.get('utm_campaign')].filter(Boolean).join('/') : document.referrer ? new URL(document.referrer).hostname : '';
   const ref = store.get('unity_ref') || '';
@@ -69,8 +69,8 @@
   const sharePage = () => {
     if (token) queue({ type: 'cta', target: 'share' });
     const url = shareUrl();
-    const text = 'Have a look at The Palm Unity — 3 & 4 BHK Zen Living homes in Kudasan, Gandhinagar';
-    if (navigator.share) navigator.share({ title: 'The Palm Unity', text, url }).catch(() => {});
+    const text = C.SHARE_TEXT || 'Have a look at The Palm Unity — 3 & 4 BHK Zen Living homes in Kudasan, Gandhinagar';
+    if (navigator.share) navigator.share({ title: C.PROJECT_NAME || 'The Palm Unity', text, url }).catch(() => {});
     else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${url}`)}`, '_blank', 'noopener');
   };
   $('#shareBtn').onclick = sharePage;
@@ -89,7 +89,17 @@
     else if (img.complete) (img.naturalWidth ? ok : fail)();
   }
 
+  // Preview mode (design review only): no backend calls, content comes from the page itself
+  const PREVIEW = !!C.PREVIEW;
+  function previewApi(path, opts) {
+    const b = (() => { try { return JSON.parse(opts.body || '{}'); } catch { return {}; } })();
+    if (path.startsWith('/api/otp/start')) return { ok: true, channel: 'whatsapp', devCode: '123456' };
+    if (path.startsWith('/api/otp/verify') || path.startsWith('/api/me')) return { ok: true, token: 'preview', name: window.__pvName || 'Guest', shareId: '', content: window.PREVIEW_CONTENT };
+    if (path.startsWith('/api/chat')) return { ok: true, reply: `Preview: the ${C.PROJECT_NAME || 'project'} assistant will answer "${b.message}" here once the page is live.` };
+    return { ok: true };
+  }
   async function api(path, opts = {}) {
+    if (PREVIEW) return previewApi(path, opts);
     const res = await fetch(C.API_BASE + path, {
       ...opts,
       headers: { 'content-type': 'application/json', 'x-project': C.PROJECT || 'unity', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) },
@@ -110,6 +120,7 @@
     if (!f.elements.consent.checked) return (err.textContent = 'Please tick the consent box to continue.');
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
+      window.__pvName = f.elements.name.value;
       const r = await api('/api/otp/start', { method: 'POST', body: JSON.stringify({ name: f.elements.name.value, phone, profession: f.elements.profession.value, consent: true, ref, source, device, gclid }) });
       $('#stepDetails').classList.add('hidden');
       $('#stepCode').classList.remove('hidden');
@@ -197,11 +208,11 @@
     $('#project').innerHTML = `
 
       <div class="sec" id="overview" data-track="overview">
-        <div class="about about-ov"><p class="eyebrow">About The Palm Unity</p><p>${esc(p.about)}</p></div>
+        <div class="about about-ov"><p class="eyebrow">About ${esc(p.name)}</p><p>${esc(p.about)}</p></div>
         <div class="facts">
           <div class="fact"><span>Type</span><b>${esc(p.type)}</b></div>
           <div class="fact"><span>Possession</span><b>${val(p.possession)}</b></div>
-          <div class="fact"><span>Homes</span><b>3 & 4 BHK · Penthouses</b></div>
+          <div class="fact"><span>Homes</span><b>${esc(p.homes || '3 & 4 BHK · Penthouses')}</b></div>
           <div class="fact"><span>Developer</span><b>${esc(p.developer)}</b></div>
         </div>
       </div>
@@ -209,7 +220,7 @@
       <div class="sec" id="gallery" data-track="gallery">
         <h2>Gallery</h2>
         <div class="gallery">${c.gallery.map((g, i) => `<figure class="ph" data-label="${esc(g.caption)}" data-gal="${i}"><img alt="${esc(g.alt || g.caption)}" data-src="${esc(g.thumb || g.src)}"${g.thumb ? ` data-srcset="${esc(g.thumb)} 800w, ${esc(g.src)} 1920w" sizes="(max-width: 760px) 66vw, 500px"` : ''} width="${g.w || 800}" height="${g.h || 450}" loading="lazy" decoding="async" /><figcaption>${esc(g.caption)}</figcaption></figure>`).join('')}</div>
-        ${yt ? `<h3 style="margin-top:22px">Walkthrough</h3><div class="video" id="walkthrough"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="The Palm Unity walkthrough" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
+        ${yt ? `<h3 style="margin-top:22px">Walkthrough</h3><div class="video" id="walkthrough"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="${esc(p.name)} walkthrough" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
       </div>
 
       <div class="sec" id="floorplans" data-track="floorplans">
@@ -235,14 +246,15 @@
       <div class="sec" id="location" data-track="location">
         <h2>Location</h2>
         <p class="tagline">${esc(p.tagline)}</p>
-        <div class="umap" id="unityMap">
+        ${c.location.home || c.location.unity ? `<div class="umap" id="unityMap">
           <div class="umap-canvas" data-map></div>
           <div class="umap-card hidden" data-card></div>
-        </div>
-        <p class="eyebrow umap-h">Connectivity · tap to see the drive</p>
-        <div class="kp-grid">${c.location.keyPlaces.map((k) => `<button class="kp" data-place="${esc(k.id)}"><span class="kp-ic">${window.UnityMap ? UnityMap.svg(k.icon, 18) : ''}</span><span class="kp-t"><b>${esc(k.name)}</b><span class="kp-meta">Tap for distance</span></span></button>`).join('')}</div>
-        <p class="eyebrow umap-h">Around Unity · show on map</p>
-        <div class="chipsrow cat-row">${c.location.categories.map((k) => `<button data-cat="${esc(k.id)}">${window.UnityMap ? UnityMap.svg(k.icon, 15) : ''}${esc(k.label)}</button>`).join('')}</div>
+        </div>` : ''}
+        ${c.location.address ? `<p class="addr">${esc(c.location.address)}</p>` : ''}
+        ${c.location.keyPlaces?.length ? `<p class="eyebrow umap-h">Connectivity · tap to see the drive</p>
+        <div class="kp-grid">${c.location.keyPlaces.map((k) => `<button class="kp" data-place="${esc(k.id)}"><span class="kp-ic">${window.UnityMap ? UnityMap.svg(k.icon, 18) : ''}</span><span class="kp-t"><b>${esc(k.name)}</b><span class="kp-meta">Tap for distance</span></span></button>`).join('')}</div>` : ''}
+        ${c.location.categories?.length ? `<p class="eyebrow umap-h">Around ${esc(p.shortName || 'Unity')} · show on map</p>
+        <div class="chipsrow cat-row">${c.location.categories.map((k) => `<button data-cat="${esc(k.id)}">${window.UnityMap ? UnityMap.svg(k.icon, 15) : ''}${esc(k.label)}</button>`).join('')}</div>` : ''}
         <div class="lm-list" data-list></div>
         <p class="small">Distances and drive times are approximate, by road without traffic. <a href="${esc(c.location.mapsUrl)}" target="_blank" rel="noopener" data-cta="maps">Open in Google Maps</a></p>
       </div>
@@ -250,12 +262,12 @@
       <div class="sec" id="visit" data-track="visit">
         <div class="visit-card">
           <p class="eyebrow" style="color:#E4D3B0">Visit us</p>
-          <h3>See Zen Living for yourself</h3>
-          <p>Walk the site and sample homes with our team. Pick a slot — or call / WhatsApp for the same day.</p>
+          <h3>${esc(c.visit?.heading || 'See Zen Living for yourself')}</h3>
+          <p>${esc(c.visit?.text || 'Walk the site and sample homes with our team. Pick a slot — or call / WhatsApp for the same day.')}</p>
           <button class="btn sm" id="visitCta">Book a site visit</button>
         </div>
         <div class="share-card">
-          <div><h3>Deciding with family?</h3><p class="muted">Send Unity to them on WhatsApp — they'll see everything you see.</p></div>
+          <div><h3>Deciding with family?</h3><p class="muted">Send ${esc(p.shortName || 'Unity')} to them on WhatsApp — they'll see everything you see.</p></div>
           <button class="btn primary sm" id="shareFamily"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg> Share with family</button>
         </div>
       </div>`;
@@ -268,24 +280,24 @@
       const sqft = (f.sbAreaSqYd * 9).toLocaleString('en-IN');
       $('#fp').innerHTML = `
         <div class="fp-slider">
-          ${f.floorPlan ? `<div class="fp-tabs"><button data-s="0" class="on">Unit plan</button><button data-s="1">Floor plan</button></div>` : ''}
+          ${f.floorPlan ? `<div class="fp-tabs"><button data-s="0" class="on">${esc(f.tab || 'Unit plan')}</button><button data-s="1">${esc(f.floorPlan.tab || 'Floor plan')}</button></div>` : ''}
           <div class="fp-track" id="fpTrack">
             <figure class="fp-slide"><button class="fp-plan" data-zoom="unit" aria-label="Zoom ${esc(f.name)} unit plan"><img src="${esc(f.image)}" alt="${esc(f.alt || f.name + ' unit plan')}" width="${f.w || 1800}" height="${f.h || 1500}" decoding="async" /></button></figure>
-            ${f.floorPlan ? `<figure class="fp-slide"><button class="fp-plan fp-floor" data-zoom="floor" aria-label="Zoom ${esc(f.name)} floor plan"><img src="${esc(f.floorPlan.image)}" alt="${esc(f.floorPlan.alt)}" width="${f.floorPlan.w}" height="${f.floorPlan.h}" loading="lazy" decoding="async" /></button><figcaption><b>${esc(f.floorPlan.floors)}</b> · ${esc(f.name)} homes ${esc(f.floorPlan.units)} highlighted</figcaption></figure>` : ''}
+            ${f.floorPlan ? `<figure class="fp-slide"><button class="fp-plan fp-floor" data-zoom="floor" aria-label="Zoom ${esc(f.name)} floor plan"><img src="${esc(f.floorPlan.image)}" alt="${esc(f.floorPlan.alt)}" width="${f.floorPlan.w}" height="${f.floorPlan.h}" loading="lazy" decoding="async" /></button><figcaption>${f.floorPlan.caption ? esc(f.floorPlan.caption) : `<b>${esc(f.floorPlan.floors)}</b> · ${esc(f.name)} homes ${esc(f.floorPlan.units)} highlighted`}</figcaption></figure>` : ''}
           </div>
-          ${f.floorPlan ? `<button class="fp-nav prev" aria-label="Unit plan" disabled>‹</button><button class="fp-nav next" aria-label="Floor plan">›</button><div class="fp-dots"><i class="on"></i><i></i></div><p class="fp-hint">Swipe for the floor plan · tap to zoom</p>` : '<p class="fp-hint">Tap to zoom</p>'}
+          ${f.floorPlan ? `<button class="fp-nav prev" aria-label="Unit plan" disabled>‹</button><button class="fp-nav next" aria-label="Floor plan">›</button><div class="fp-dots"><i class="on"></i><i></i></div><p class="fp-hint">Swipe for the ${esc((f.floorPlan.tab || 'floor plan').toLowerCase())} · tap to zoom</p>` : '<p class="fp-hint">Tap to zoom</p>'}
         </div>
         <div class="fp-side">
           <small class="fp-cfg">${esc(f.config)}</small><h3>${esc(f.name)}</h3>
-          <div class="fp-facts"><div><span>Super built-up</span><b>${f.sbAreaSqYd} sq.yds</b><em>≈ ${sqft} sq.ft</em></div>${f.parking ? `<div><span>Parking</span><b>${f.parking} cars</b><em>allocated</em></div>` : ''}</div>
-          ${f.rooms ? `<table class="fp-rooms"><tbody>${f.rooms.map((r) => `<tr class="${r.n.includes('A') ? 'sub' : ''}"><td><i class="rn">${esc(r.n)}</i></td><td>${esc(r.room)}</td><td>${esc(r.size)}</td></tr>`).join('')}</tbody></table><p class="fp-note">Room sizes are internal dimensions.</p>` : ''}
+          <div class="fp-facts">${f.sbAreaSqYd ? `<div><span>Super built-up</span><b>${f.sbAreaSqYd} sq.yds</b><em>≈ ${sqft} sq.ft</em></div>` : ''}${f.parking ? `<div><span>Parking</span><b>${f.parking} cars</b><em>allocated</em></div>` : ''}</div>
+          ${f.rooms ? `<table class="fp-rooms"><tbody>${f.rooms.map((r) => `<tr class="${(r.n || '').includes('A') ? 'sub' : ''}">${r.n ? `<td><i class="rn">${esc(r.n)}</i></td>` : ''}<td>${esc(r.room)}</td><td>${esc(r.size)}</td></tr>`).join('')}</tbody></table><p class="fp-note">Room sizes are internal dimensions.</p>` : ''}
           ${f.planNote ? `<p class="fp-note strong">${esc(f.planNote)}</p>` : ''}
         </div>`;
       $$('#fp [data-zoom]').forEach((b) => (b.onclick = () => {
         const fl = b.dataset.zoom === 'floor';
         queue({ type: 'floorplan_open', target: fl ? `${f.id}:floor` : f.id });
-        fl ? openLightbox(f.floorPlan.image, `${f.name} · ${f.floorPlan.floors} · ${f.floorPlan.units}`, f.floorPlan.alt, false, 'plan')
-           : openLightbox(f.image, `${f.name} · ${f.config} · ${f.sbAreaSqYd} sq.yds`, f.alt, false, 'plan');
+        fl ? openLightbox(f.floorPlan.image, f.floorPlan.caption ? `${f.name} · ${f.floorPlan.caption}` : `${f.name} · ${f.floorPlan.floors} · ${f.floorPlan.units}`, f.floorPlan.alt, false, 'plan')
+           : openLightbox(f.image, `${f.name} · ${f.config}${f.sbAreaSqYd ? ` · ${f.sbAreaSqYd} sq.yds` : ''}`, f.alt, false, 'plan');
       }));
       if (f.floorPlan) {
         const tr = $('#fpTrack'); let si = 0, seen = false;
@@ -333,6 +345,7 @@
   const pending = [];
   function queue(ev) { pending.push(ev); if (pending.length >= 10) flush(); }
   function flush(useBeacon) {
+    if (PREVIEW) { pending.length = 0; return; }
     collectDwell();
     if (!pending.length || !token) return;
     const body = JSON.stringify({ token, events: pending.splice(0) });

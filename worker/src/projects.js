@@ -1,9 +1,10 @@
 // Projects served by this one backend. Each site sends its project in the X-Project header.
 import unity from '../content/unity.json';
+import altezza from '../content/altezza.json';
 
 export const PROJECTS = {
   unity: { name: 'The Palm Unity', crmName: 'Unity', site: 'https://unity.thepalm.in/', content: unity },
-  // altezza: { name: 'The Palm Altezza', crmName: 'Altezza', site: 'https://altezza.thepalm.in/', content: altezza },
+  altezza: { name: 'The Palm Altezza', crmName: 'Altezza', site: 'https://altezza.thepalm.in/', content: altezza },
 };
 export const DEFAULT_PROJECT = 'unity';
 
