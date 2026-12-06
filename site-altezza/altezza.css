@@ -12,28 +12,62 @@ body.altezza {
 .altezza .brand-logo { height: 22px; width: auto; display: block; }
 .altezza .brand i { font-style: normal; font-size: 11px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
 
-/* ---------- hook: floating gallery with a changing line ---------- */
-.ax-fl { position: relative; height: 520vh; background: #EFE7DA; }
+/* ---------- hook: floating gallery with a changing line (mobile first) ---------- */
+.ax-fl { position: relative; height: 500vh; background: #EFE7DA; }
 .ax-fl-stage { position: sticky; top: 49px; height: calc(100vh - 49px); height: calc(100svh - 49px); overflow: hidden; }
 .ax-fl-photos { position: absolute; inset: 0; }
 .ax-fl-ph { position: absolute; top: 0; left: var(--x); width: var(--w); margin: 0; will-change: transform; }
-.ax-fl-ph img { display: block; width: 100%; height: auto; border-radius: 2px; box-shadow: 0 20px 40px -26px rgba(50, 36, 20, .55); filter: saturate(calc(.75 + .25 * var(--k))); }
-.ax-fl-text { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; z-index: 30; padding: 0 28%; }
-.ax-fl-h1 { background: radial-gradient(closest-side, rgba(239,231,218,.96), rgba(239,231,218,.85) 55%, rgba(239,231,218,0)); padding: 40px 30px; }
+.ax-fl-ph img { display: block; width: 100%; height: auto; border-radius: 2px; box-shadow: 0 18px 36px -24px rgba(50, 36, 20, .5); }
+.ax-fl-text { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; z-index: 30; padding: 0 18px; }
+.ax-fl-h1 { margin: 0; font-weight: 400; max-width: 300px; padding: 30px 26px; background: radial-gradient(closest-side, rgba(239,231,218,.97), rgba(239,231,218,.9) 60%, rgba(239,231,218,0)); }
+.ax-fl-cap { display: block; font: 500 9.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--sand); margin-bottom: 10px; }
+.ax-fl-line { display: block; font: 500 20px/1.25 var(--serif); color: var(--ink); }
 .ax-fl .wd { display: inline-block; white-space: nowrap; }
-.ax-fl-h1 { margin: 0; font-weight: 400; }
-.ax-fl-cap { display: block; font: 500 11.5px var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--sand); margin-bottom: 16px; }
-.ax-fl-line { display: block; font: 500 clamp(30px, 3.6vw, 52px)/1.12 var(--serif); color: var(--ink); }
 .ax-fl .ch { display: inline-block; transition: opacity .55s ease calc(var(--r) * .32s), transform .55s ease calc(var(--r) * .32s), filter .55s ease calc(var(--r) * .32s); }
-.ax-fl.out .ch { opacity: 0; transform: translateY(-10px); filter: blur(5px); transition-duration: .35s; transition-delay: calc(var(--r) * .12s); }
-.ax-fl.pre .ch { opacity: 0; transform: translateY(10px); filter: blur(5px); transition: none; }
+.ax-fl.out .ch { opacity: 0; transform: translateY(-8px); filter: blur(4px); transition-duration: .35s; transition-delay: calc(var(--r) * .12s); }
+.ax-fl.pre .ch { opacity: 0; transform: translateY(8px); filter: blur(4px); transition: none; }
 .ax-fl:not(.ready) .ax-fl-text { opacity: 0; }
 .ax-fl.ready .ax-fl-text { transition: opacity 1s ease; }
-.ax-fl-corner { position: absolute; top: 22px; font: 500 11px/1.4 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); z-index: 30; }
-.ax-fl-corner.l { left: 26px; } .ax-fl-corner.r { right: 26px; font-variant-numeric: tabular-nums; }
-.ax-fl-hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font: 400 12px var(--sans); color: var(--muted); z-index: 30; transition: opacity .4s; }
-.ax-fl-hint i { display: block; width: 1px; height: 30px; margin: 8px auto 0; background: linear-gradient(var(--muted), transparent); animation: drip 2s infinite; }
+.ax-fl-corner { position: absolute; top: 12px; right: 16px; font: 500 9.5px var(--sans); letter-spacing: .16em; color: var(--muted); z-index: 30; font-variant-numeric: tabular-nums; }
+.ax-fl-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font: 400 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); z-index: 30; transition: opacity .4s; }
+.ax-fl-hint i { display: block; width: 1px; height: 26px; margin: 6px auto 0; background: linear-gradient(var(--muted), transparent); animation: drip 2s infinite; }
 .ax-fl.done .ax-fl-hint { opacity: 0; }
+@media (min-width: 760px) {
+  .ax-fl-h1 { max-width: 420px; padding: 34px 26px; }
+  .ax-fl-cap { font-size: 10px; }
+  .ax-fl-line { font-size: 26px; }
+  .ax-fl-corner { top: 18px; right: 24px; font-size: 10px; }
+}
+
+/* ---------- smaller type across the ALTEZZA page ---------- */
+body.altezza { font-size: 14px; }
+.altezza h2 { font-size: 22px; }
+.altezza h3 { font-size: 17px; }
+.altezza .about { margin: 34px auto 18px; padding: 0 6px; }
+.altezza .about .eyebrow { font-size: 9.5px; margin-bottom: 10px; }
+.altezza .about p { font-size: 16px; line-height: 1.6; }
+.altezza .glance b { font-size: 13.5px; }
+.altezza .glance span { font-size: 9.5px; }
+.altezza .gate-card h2 { font-size: 21px; }
+.altezza .gate-card .muted { font-size: 13px; }
+.altezza .eyebrow { font-size: 9.5px; }
+.altezza label { font-size: 12px; }
+.altezza .btn { font-size: 14px; }
+.altezza .group h2 { font-size: 22px; }
+.altezza .group p:not(.eyebrow) { font-size: 13.5px; }
+.altezza .ax-also h2 { font-size: 21px; }
+.altezza .ax-also p { font-size: 13.5px; }
+.altezza .foot { font-size: 11.5px; }
+.altezza .fp-side h3 { font-size: 22px; }
+.altezza .specs td { font-size: 13px; }
+.altezza .amen-t { font-size: 12.5px; }
+.altezza .secnav a { font-size: 12px; }
+.altezza .brand-logo { height: 18px; }
+.altezza .brand i { font-size: 9.5px; }
+@media (min-width: 760px) {
+  .altezza .about p { font-size: 18px; }
+  .altezza h2, .altezza .gate-card h2 { font-size: 24px; }
+}
 
 /* About + verification sit straight after the hook */
 .altezza .about { padding-top: 46px; }
@@ -47,14 +81,6 @@ body.altezza:has(#gate:not(.hidden)) .ax-also { display: none; }
 
 .addr { margin: 6px 0 4px; font-weight: 500; }
 
-@media (max-width: 760px) {
-  .ax-fl { height: 480vh; }
-  .ax-fl-ph { width: calc(var(--w) * 1.7); left: calc(var(--x) * 1.05 - 6%); }
-  .ax-fl-text { padding: 0 20px; }
-  .ax-fl-h1 { padding: 34px 10px; }
-  .ax-fl-line { font-size: 30px; }
-  .ax-fl-corner { top: 14px; } .ax-fl-corner.l { left: 16px; } .ax-fl-corner.r { right: 16px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .ax-fl .ch { transition: none; }
 }

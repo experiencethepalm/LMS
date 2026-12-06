@@ -5,22 +5,37 @@
   if (!sec || !box) return;
   const IMG = (n) => `assets/img/altezza-${n}-800.webp`;
   const LINES = [
-    ['The Palm ALTEZZA · Sargasan, Gandhinagar', 'Ready to move. Already home.'],
+    ['Sargasan, Gandhinagar', 'Ready to move. Already home.'],
     ['Only 70 homes', 'Two on each floor.'],
     ['82% open space', 'Gardens, courts and a pool, under open sky.'],
     ['No vehicles on the ground floor', 'Cars stay below. The ground is for people.'],
   ];
-  // [photo, x (% of width), start y (screen heights), width (vw), depth]
-  const P = [
-    ['aerial-dusk', 2, 0.10, 25, 1.15], ['sample-living-dining', 74, 0.34, 22, 1.0], ['zen-garden', 78, -0.05, 13, 0.7],
-    ['pool-evening', 8, 0.95, 18, 0.8], ['theatre', 71, 1.05, 25, 1.25], ['julla-court', 20, 1.60, 15, 0.65],
-    ['sample-master', 74, 1.75, 17, 0.85], ['aerial-day', 2, 2.05, 25, 1.2], ['gazebo', 62, 2.35, 14, 0.6],
-    ['sample-kitchen', 76, 2.70, 20, 1.05], ['garden-walk', 12, 2.85, 16, 0.75], ['center-square', 72, 3.30, 24, 1.3],
-    ['kids-play', 25, 3.20, 13, 0.55], ['sample-bath', 4, 3.75, 14, 0.9], ['amphitheatre', 74, 3.95, 18, 0.8],
-    ['pool', 3, 4.40, 24, 1.2], ['lawn', 60, 4.60, 15, 0.65],
+  // Mobile first: few, large photographs that alternate sides and run off the edge.
+  // [photo, x (% of width), start y (screen heights), width (% of width), depth]
+  const MOBILE = [
+    ['aerial-day', -6, 0.04, 88, 1.0], ['sample-living-dining', 20, 0.55, 90, 1.12],
+    ['pool-evening', -10, 1.1, 86, 1.0], ['theatre', 24, 1.6, 88, 1.15],
+    ['zen-garden', -8, 2.15, 84, 1.0], ['sample-master', 22, 2.65, 90, 1.12],
+    ['julla-court', -12, 3.2, 88, 1.05], ['aerial-dusk', 18, 3.7, 92, 1.15],
+    ['gazebo', -6, 4.25, 86, 1.0],
   ];
-  box.innerHTML = P.map(([n, x, , w, k]) => `<figure class="ax-fl-ph" style="--x:${x}%;--w:${w}vw;--k:${k};z-index:${Math.round(k * 10)}"><img src="${IMG(n)}" alt="" decoding="async" loading="lazy" /></figure>`).join('');
-  const els = [...box.children];
+  const DESKTOP = [
+    ['aerial-day', 1, 0.02, 38, 1.0], ['sample-living-dining', 60, 0.2, 38, 1.15],
+    ['pool-evening', 3, 0.7, 34, 0.9], ['theatre', 62, 0.95, 36, 1.2],
+    ['zen-garden', 6, 1.35, 32, 0.85], ['sample-master', 60, 1.65, 37, 1.1],
+    ['julla-court', 2, 2.0, 36, 1.05], ['amphitheatre', 63, 2.35, 33, 0.9],
+    ['aerial-dusk', 4, 2.7, 38, 1.15], ['gazebo', 61, 3.05, 36, 1.05],
+    ['pool', 5, 3.45, 35, 1.0], ['sample-kitchen', 62, 3.8, 34, 0.95],
+    ['garden-walk', 3, 4.2, 34, 1.05],
+  ];
+  let P = innerWidth < 760 ? MOBILE : DESKTOP;
+  const IMG2 = (n) => `assets/img/altezza-${n}.webp`;
+  let els = [];
+  const build = () => {
+    box.innerHTML = P.map(([n, x, , w, k]) => `<figure class="ax-fl-ph" style="--x:${x}%;--w:${w}%;--k:${k};z-index:${Math.round(k * 10)}"><img src="${IMG(n)}" srcset="${IMG(n)} 800w, ${IMG2(n)} 1600w" sizes="${w}vw" alt="" decoding="async" /></figure>`).join('');
+    els = [...box.children];
+  };
+  build();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // --- the centre line: letters dissolve out, the next line forms ---
@@ -51,10 +66,11 @@
     ticking = false;
     const r = sec.getBoundingClientRect(), vh = innerHeight, span = sec.offsetHeight - vh;
     const s = Math.min(Math.max(-r.top, 0), span), p = span > 0 ? s / span : 0;
-    const mobile = innerWidth < 760;
+    const want = innerWidth < 760 ? MOBILE : DESKTOP;
+    if (want !== P) { P = want; build(); }
     els.forEach((el, i) => {
       const [, , y0, , k] = P[i];
-      const y = y0 * vh - s * k * (mobile ? 1.1 : 1);
+      const y = y0 * vh - s * k;
       el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
     });
     show(Math.min(LINES.length - 1, Math.floor(p * LINES.length * 0.999)));
