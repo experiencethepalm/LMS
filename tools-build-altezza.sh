@@ -4,7 +4,7 @@
 set -euo pipefail
 OUT="$1"; MODE="${2:-live}"
 rm -rf "$OUT"; mkdir -p "$OUT/assets"
-cp site/app.js site/styles.css site/privacy.html "$OUT/"
+cp site/app.js site/map.js site/styles.css site/privacy.html "$OUT/"
 cp -r site/assets/fonts "$OUT/assets/fonts"
 cp -r site-altezza/. "$OUT/"
 if [ "$MODE" = "preview" ]; then

@@ -369,9 +369,260 @@
  },
  "location": {
   "address": "Opp. Pelican, Palm Road, Nr. Sargasan Crossroad, Gandhinagar",
-  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Altezza+The+Palm+Palm+Road+Sargasan+Gandhinagar",
-  "keyPlaces": [],
-  "categories": []
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=ALTEZZA+(3BHK+apartments+by+THE+PALM)&query_place_id=ChIJ_QhvN-MpXDkREBark4LpiGA",
+  "keyPlaces": [
+   {
+    "id": "metro",
+    "name": "Nearest Metro: Dholakuva Circle",
+    "short": "Metro",
+    "icon": "metro",
+    "lat": 23.18594,
+    "lng": 72.64332
+   },
+   {
+    "id": "infocity",
+    "name": "Infocity IT Park",
+    "short": "Infocity",
+    "icon": "office",
+    "lat": 23.19331,
+    "lng": 72.63489
+   },
+   {
+    "id": "gift",
+    "name": "GIFT City",
+    "short": "GIFT City",
+    "icon": "office",
+    "lat": 23.16291,
+    "lng": 72.68869
+   },
+   {
+    "id": "mahatma",
+    "name": "Mahatma Mandir",
+    "short": "Mahatma Mandir",
+    "icon": "landmark",
+    "lat": 23.23251,
+    "lng": 72.63116
+   },
+   {
+    "id": "railway",
+    "name": "Gandhinagar Capital Railway Station",
+    "short": "Railway Station",
+    "icon": "train",
+    "lat": 23.23484,
+    "lng": 72.63033
+   },
+   {
+    "id": "vaishnodevi",
+    "name": "SG Highway (Vaishnodevi Circle)",
+    "short": "SG Highway",
+    "icon": "road",
+    "lat": 23.13609,
+    "lng": 72.54257
+   },
+   {
+    "id": "airport",
+    "name": "Ahmedabad Airport (SVPI)",
+    "short": "Airport",
+    "icon": "plane",
+    "lat": 23.07593,
+    "lng": 72.63056
+   }
+  ],
+  "categories": [
+   {
+    "id": "food",
+    "label": "Restaurants & cafés",
+    "icon": "food",
+    "places": [
+     {
+      "name": "Kansar Garden Restaurant",
+      "lat": 23.17519,
+      "lng": 72.62839
+     },
+     {
+      "name": "Urban Dosa House",
+      "lat": 23.18466,
+      "lng": 72.6293
+     },
+     {
+      "name": "Rasam Thal",
+      "lat": 23.18498,
+      "lng": 72.63124
+     },
+     {
+      "name": "Starbucks",
+      "lat": 23.18496,
+      "lng": 72.63041
+     },
+     {
+      "name": "McDonald's",
+      "lat": 23.19251,
+      "lng": 72.61642
+     },
+     {
+      "name": "Upper Deck",
+      "lat": 23.19186,
+      "lng": 72.61665
+     }
+    ]
+   },
+   {
+    "id": "hospital",
+    "label": "Hospitals",
+    "icon": "hospital",
+    "places": [
+     {
+      "name": "Aashka Multispeciality Hospital",
+      "lat": 23.18579,
+      "lng": 72.62179
+     },
+     {
+      "name": "SMVS Hospital",
+      "lat": 23.17745,
+      "lng": 72.64101
+     },
+     {
+      "name": "Vachhani Hospital",
+      "lat": 23.17941,
+      "lng": 72.63409
+     },
+     {
+      "name": "Life Apollo Hospitals, Infocity",
+      "lat": 23.1926,
+      "lng": 72.63855
+     },
+     {
+      "name": "Sanjivani Heart & Medical Hospital",
+      "lat": 23.19249,
+      "lng": 72.61329
+     },
+     {
+      "name": "Civil Hospital, Sector 12",
+      "lat": 23.21966,
+      "lng": 72.64185
+     },
+     {
+      "name": "Apollo Hospitals, Bhat",
+      "lat": 23.10981,
+      "lng": 72.62611
+     }
+    ]
+   },
+   {
+    "id": "school",
+    "label": "Schools & colleges",
+    "icon": "school",
+    "places": [
+     {
+      "name": "School of Achiever",
+      "lat": 23.17055,
+      "lng": 72.62865
+     },
+     {
+      "name": "Swaminarayan Dham International School",
+      "lat": 23.18065,
+      "lng": 72.64228
+     },
+     {
+      "name": "DA-IICT",
+      "lat": 23.18841,
+      "lng": 72.62797
+     },
+     {
+      "name": "Pandit Deendayal Energy University (PDEU)",
+      "lat": 23.15635,
+      "lng": 72.66528
+     },
+     {
+      "name": "Gujarat National Law University (GNLU)",
+      "lat": 23.15131,
+      "lng": 72.65994
+     }
+    ]
+   },
+   {
+    "id": "shopping",
+    "label": "Shopping",
+    "icon": "shopping",
+    "places": [
+     {
+      "name": "Sarthak Mall",
+      "lat": 23.1952,
+      "lng": 72.61461
+     },
+     {
+      "name": "B-Mart Supermarket",
+      "lat": 23.19254,
+      "lng": 72.61365
+     },
+     {
+      "name": "Super Mall, Infocity",
+      "lat": 23.19614,
+      "lng": 72.63367
+     },
+     {
+      "name": "Agora Mall, Bhat",
+      "lat": 23.11859,
+      "lng": 72.62461
+     }
+    ]
+   },
+   {
+    "id": "garden",
+    "label": "Gardens & parks",
+    "icon": "garden",
+    "places": [
+     {
+      "name": "Indroda Nature Park",
+      "lat": 23.19315,
+      "lng": 72.65033
+     },
+     {
+      "name": "Sarita Udyan",
+      "lat": 23.20263,
+      "lng": 72.65982
+     },
+     {
+      "name": "Punit Van",
+      "lat": 23.21692,
+      "lng": 72.66763
+     },
+     {
+      "name": "Swarnim Park",
+      "lat": 23.22215,
+      "lng": 72.65198
+     }
+    ]
+   },
+   {
+    "id": "worship",
+    "label": "Temples & heritage",
+    "icon": "worship",
+    "places": [
+     {
+      "name": "Swaminarayan Akshardham",
+      "lat": 23.2294,
+      "lng": 72.67408
+     },
+     {
+      "name": "Dada Bhagwan Trimandir, Adalaj",
+      "lat": 23.17848,
+      "lng": 72.57213
+     },
+     {
+      "name": "Adalaj Stepwell",
+      "lat": 23.16714,
+      "lng": 72.58014
+     }
+    ]
+   }
+  ],
+  "_note": "Altezza pin from Google Maps. Key places and nearby landmarks are the same set as Unity (about 1 km away); road distances and drive times from Altezza are still to be calculated, so the page shows them on the map without figures.",
+  "home": {
+   "lat": 23.1840247,
+   "lng": 72.612343
+  },
+  "homeName": "The Palm ALTEZZA"
  },
  "visit": {
   "heading": "Walk through Altezza today",

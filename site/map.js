@@ -1,7 +1,7 @@
 /* The Palm Unity — themed location map (MapLibre GL + OpenFreeMap vector tiles, no API key) */
 (() => {
-  const MAPLIBRE_JS = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-  const MAPLIBRE_CSS = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+  const MAPLIBRE_JS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+  const MAPLIBRE_CSS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
   const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
   // Brand palette (matches styles.css)
@@ -145,14 +145,15 @@
         const p = loc.keyPlaces.find((x) => x.id === btn.dataset.place);
         root.querySelectorAll('[data-place],[data-cat]').forEach((b) => b.classList.toggle('on', b === btn));
         clearCats(); list.innerHTML = '';
-        btn.querySelector('.kp-meta').textContent = `${fmtKm(p.km)} · ${fmtMin(p.mins)}`;
-        showCard(`<div class="mc-icon">${svg(p.icon, 18)}</div><div><b>${esc(p.name)}</b><span>${fmtKm(p.km)} · about ${fmtMin(p.mins)} by car</span>${p.note ? `<small>${esc(p.note)}</small>` : ''}</div>`);
+        const has = p.km != null;
+        btn.querySelector('.kp-meta').textContent = has ? `${fmtKm(p.km)} · ${fmtMin(p.mins)}` : 'Shown on the map';
+        showCard(`<div class="mc-icon">${svg(p.icon, 18)}</div><div><b>${esc(p.name)}</b>${has ? `<span>${fmtKm(p.km)} · about ${fmtMin(p.mins)} by car</span>` : ''}${p.note ? `<small>${esc(p.note)}</small>` : ''}</div>`);
         emit(`place:${p.id}`);
         if (!map) return;
         // card is already visible here, so fit() leaves room for it
         clearRoute();
         const coords = p.route && p.route.length > 1 ? p.route : [home, [p.lng, p.lat]];
-        map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords } });
+        if (p.route && p.route.length > 1) map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords } });
         destMarker = new maplibregl.Marker({ element: markerEl('um-dest', p.icon, p.short || p.name), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
         fit(coords, 14);
       });
@@ -167,14 +168,14 @@
         clearRoute(); clearCats(); card.classList.add('hidden');
         if (wasOn) { list.innerHTML = ''; map?.easeTo({ center: home, zoom: 13.2 }); return; }
         emit(`cat:${c.id}`);
-        const places = [...c.places].sort((a, b) => a.km - b.km);
-        list.innerHTML = places.map((p, i) => `<button class="lm" data-i="${i}"><span class="lm-ic">${svg(c.icon, 14)}</span><span class="lm-n">${esc(p.name)}</span><span class="lm-d">${fmtKm(p.km)} · ${fmtMin(p.mins)}</span></button>`).join('');
+        const places = [...c.places].sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
+        list.innerHTML = places.map((p, i) => `<button class="lm" data-i="${i}"><span class="lm-ic">${svg(c.icon, 14)}</span><span class="lm-n">${esc(p.name)}</span><span class="lm-d">${p.km != null ? `${fmtKm(p.km)} · ${fmtMin(p.mins)}` : ''}</span></button>`).join('');
         const open = (p, m) => {
           if (!map) return;
           popup?.remove();
           popup = new maplibregl.Popup({ offset: 22, closeButton: false, className: 'um-pop' })
             .setLngLat([p.lng, p.lat])
-            .setHTML(`<b>${esc(p.name)}</b><span>${fmtKm(p.km)} · about ${fmtMin(p.mins)} by car</span>`)
+            .setHTML(`<b>${esc(p.name)}</b>${p.km != null ? `<span>${fmtKm(p.km)} · about ${fmtMin(p.mins)} by car</span>` : ''}`)
             .addTo(map);
           catMarkers.forEach((x) => x.getElement().classList.toggle('on', x === m));
         };

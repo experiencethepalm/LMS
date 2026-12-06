@@ -251,12 +251,12 @@
           <div class="umap-card hidden" data-card></div>
         </div>` : ''}
         ${c.location.address ? `<p class="addr">${esc(c.location.address)}</p>` : ''}
-        ${c.location.keyPlaces?.length ? `<p class="eyebrow umap-h">Connectivity · tap to see the drive</p>
-        <div class="kp-grid">${c.location.keyPlaces.map((k) => `<button class="kp" data-place="${esc(k.id)}"><span class="kp-ic">${window.UnityMap ? UnityMap.svg(k.icon, 18) : ''}</span><span class="kp-t"><b>${esc(k.name)}</b><span class="kp-meta">Tap for distance</span></span></button>`).join('')}</div>` : ''}
+        ${c.location.keyPlaces?.length ? `<p class="eyebrow umap-h">Connectivity · ${c.location.keyPlaces[0].km != null ? 'tap to see the drive' : 'tap to see on the map'}</p>
+        <div class="kp-grid">${c.location.keyPlaces.map((k) => `<button class="kp" data-place="${esc(k.id)}"><span class="kp-ic">${window.UnityMap ? UnityMap.svg(k.icon, 18) : ''}</span><span class="kp-t"><b>${esc(k.name)}</b><span class="kp-meta">${k.km != null ? 'Tap for distance' : 'Tap to see on map'}</span></span></button>`).join('')}</div>` : ''}
         ${c.location.categories?.length ? `<p class="eyebrow umap-h">Around ${esc(p.shortName || 'Unity')} · show on map</p>
         <div class="chipsrow cat-row">${c.location.categories.map((k) => `<button data-cat="${esc(k.id)}">${window.UnityMap ? UnityMap.svg(k.icon, 15) : ''}${esc(k.label)}</button>`).join('')}</div>` : ''}
         <div class="lm-list" data-list></div>
-        <p class="small">Distances and drive times are approximate, by road without traffic. <a href="${esc(c.location.mapsUrl)}" target="_blank" rel="noopener" data-cta="maps">Open in Google Maps</a></p>
+        <p class="small">${c.location.keyPlaces?.[0]?.km != null ? 'Distances and drive times are approximate, by road without traffic. ' : ''}<a href="${esc(c.location.mapsUrl)}" target="_blank" rel="noopener" data-cta="maps">Open in Google Maps</a></p>
       </div>
 
       <div class="sec" id="visit" data-track="visit">
@@ -314,7 +314,8 @@
       const nav = $('#secnav'), bar = $('#fpBar');
       if (!bar) return;
       const navH = nav && !nav.classList.contains('hidden') ? nav.offsetHeight : 0;
-      document.documentElement.style.setProperty('--fp-top', (49 + navH) + 'px');
+      const tb = $('.topbar'); const tbH = tb && /sticky|fixed/.test(getComputedStyle(tb).position) ? tb.offsetHeight : 0;
+      document.documentElement.style.setProperty('--fp-top', (tbH + navH) + 'px');
       document.documentElement.style.setProperty('--fp-bar', bar.offsetHeight + 'px');
     };
     addEventListener('resize', pinBar); setTimeout(pinBar, 0);

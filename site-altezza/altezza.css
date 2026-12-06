@@ -220,14 +220,19 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 .altezza #overview .fact span { font-size: .72rem; letter-spacing: .15em; color: var(--muted); margin-bottom: 6px; }
 .altezza #overview .fact b { font-weight: 400; font-size: 1rem; }
 
-/* sample home — the draft's photo grid */
-.altezza #project .gallery { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(13px, 2.2vw, 35px); }
-.altezza #project .gallery figure, .altezza #project .gallery figure:first-child { grid-column: span 5; grid-row: auto; aspect-ratio: auto; border-radius: 0; overflow: visible; background: none; }
-.altezza #project .gallery figure:nth-child(4n+1), .altezza #project .gallery figure:nth-child(4n+4) { grid-column: span 7; }
+/* sample home — horizontal slider in the draft's proportions */
+.altezza #gallery.sec { position: relative; }
+.altezza #project .gallery { display: flex; gap: clamp(13px, 2.2vw, 35px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 4px; scroll-padding-inline: var(--gutter); }
+.altezza #project .gallery::-webkit-scrollbar { display: none; }
+.altezza #project .gallery figure, .altezza #project .gallery figure:first-child { flex: 0 0 min(62vw, 900px); scroll-snap-align: start; grid-column: auto; grid-row: auto; aspect-ratio: auto; border-radius: 0; overflow: hidden; background: none; margin: 0; }
 .altezza #project .gallery img { aspect-ratio: 1.46; height: auto; background: #dce0d5; transition: transform .45s; }
-.altezza #project .gallery figure { overflow: hidden; }
 .altezza #project .gallery figure:hover img { transform: scale(1.02); }
 .altezza #project .gallery figcaption { position: static; background: none; color: var(--muted); font-size: .9rem; padding: 9px 0 0; }
+.ax-slide-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .88rem; }
+.ax-slide-nav div { display: flex; gap: 8px; }
+.ax-slide-nav button { width: 46px; height: 46px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.ax-slide-nav button:hover:not(:disabled) { background: var(--green); color: var(--paper); border-color: var(--green); }
+.ax-slide-nav button:disabled { opacity: .35; cursor: default; }
 
 /* floor plans */
 .altezza #fpBar { background: var(--paper); }
@@ -275,8 +280,7 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
   .altezza #overview, .altezza #amenities { grid-template-columns: 1fr; gap: 18px; }
   .altezza #overview .facts { grid-column: 1; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
   .altezza #amenities { gap: 0; }
-  .altezza #project .gallery { grid-template-columns: 1fr; }
-  .altezza #project .gallery figure, .altezza #project .gallery figure:nth-child(n) { grid-column: 1; }
+  .altezza #project .gallery figure, .altezza #project .gallery figure:first-child { flex-basis: 84vw; }
   .altezza #project .gallery img { aspect-ratio: 1.35; }
   .altezza #project .specs td { display: block; width: auto !important; padding: 0; border: 0; }
   .altezza #project .specs tr { display: block; padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -295,3 +299,9 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 .altezza .group h2 { color: #fff; font-weight: 400; letter-spacing: -.04em; font-size: clamp(28px, 3vw, 42px); }
 .altezza .ax-palm { height: 44px; width: auto; display: block; margin-bottom: 22px; }
 .altezza .foot { padding-inline: var(--gutter); }
+
+/* floor-plan tab bar pins right under the section menu */
+.altezza #project .fp-bar { margin: 0 calc(-1 * var(--gutter)) 16px; padding: 10px var(--gutter) 4px; background: var(--paper); }
+/* once verified the intro is hidden; keep the gap above Gallery the same */
+.d-intro.hidden + .d-gallery { padding-top: clamp(56px, 9vw, 130px); }
+.altezza #project .fp-rooms td:last-child { white-space: nowrap; width: 1%; padding-left: 12px; }
