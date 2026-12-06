@@ -1,5 +1,5 @@
 // The Palm Unity — lead platform API (Cloudflare Worker + D1)
-import content from '../content/unity.json';
+import { PROJECTS, projectOf, touchProject } from './projects.js';
 import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, sixDigitCode, readJson, newShareId } from './lib.js';
 import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
@@ -40,7 +40,7 @@ function corsHeaders(request, env) {
   return {
     'access-control-allow-origin': ok ? origin : allowed[0] || '',
     'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-    'access-control-allow-headers': 'content-type,authorization',
+    'access-control-allow-headers': 'content-type,authorization,x-project',
     'access-control-max-age': '86400',
     vary: 'origin',
   };
@@ -138,6 +138,8 @@ async function otpVerify(request, env, ctx) {
     ).bind(phone, info.name, info.profession || null, ref, ref, via.leadId ? 'shared by a buyer' : info.source || (info.gclid ? 'google-ads' : null), via.leadId || null, newShareId(), t, t, t, info.gclid || null).run();
     leadId = r.meta.last_row_id;
   }
+  const project = projectOf(request);
+  await touchProject(env, leadId, project, ref, t);
   if (info.device) await env.DB.prepare('UPDATE link_opens SET verified_lead=? WHERE device=? AND verified_lead IS NULL').bind(leadId, info.device).run();
   await assignLead(env, leadId);
   await logEvents(env, leadId, [{ type: 'session_start', target: via.leadId ? `lead:${via.leadId}` : ref || '' }]);
@@ -146,7 +148,7 @@ async function otpVerify(request, env, ctx) {
   if (isNew && ctx?.waitUntil) ctx.waitUntil(pushLead(env, leadId).catch(() => {}));
 
   const token = await signToken({ sub: leadId, role: 'buyer' }, env.TOKEN_SECRET, BUYER_TTL);
-  return json({ ok: true, token, name: info.name, shareId: mine.share_id, isNew, leadId, content });
+  return json({ ok: true, token, name: info.name, shareId: mine.share_id, isNew, leadId, content: PROJECTS[project].content });
 }
 
 // Share links carry an opaque id (?r=k7m2qx) so buyers never see the salesperson's name.
@@ -205,14 +207,16 @@ async function me(request, env) {
   const ref = (await resolveRef(env, clean(url.searchParams.get('ref'), 32))).sales || null;
   if (!lead.share_id) { lead.share_id = newShareId(); await env.DB.prepare('UPDATE leads SET share_id=? WHERE id=?').bind(lead.share_id, lead.id).run(); }
   const t = now();
+  const project = projectOf(request);
   await wake(env, lead.id);
+  await touchProject(env, lead.id, project, ref, t);
   if (t - lead.last_seen > NEW_SESSION_GAP) {
     await env.DB.prepare('UPDATE leads SET sessions=sessions+1, last_seen=?, last_ref=COALESCE(?,last_ref) WHERE id=?').bind(t, ref, lead.id).run();
     await logEvents(env, lead.id, [{ type: 'session_start', target: ref || '' }]);
   } else {
     await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(t, lead.id).run();
   }
-  return json({ ok: true, name: lead.name, shareId: lead.share_id, content });
+  return json({ ok: true, name: lead.name, shareId: lead.share_id, content: PROJECTS[project].content });
 }
 
 // ---------- Buyer: tracking, chat, requests ----------
@@ -234,6 +238,7 @@ async function track(request, env) {
     .filter((e) => e.type !== 'dwell' || e.value >= 1);
   await logEvents(env, lead.id, events);
   await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(now(), lead.id).run();
+  await env.DB.prepare('UPDATE lead_projects SET last_at=? WHERE lead_id=? AND project=?').bind(now(), lead.id, projectOf(request)).run();
   if (events.length) await wake(env, lead.id);
   return json({ ok: true });
 }

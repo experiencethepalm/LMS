@@ -186,3 +186,14 @@ CREATE TABLE IF NOT EXISTS api_log (
   lead_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_api_log_lead ON api_log(lead_id);
+
+-- Which projects each client is interested in (one client can follow several projects)
+CREATE TABLE IF NOT EXISTS lead_projects (
+  lead_id INTEGER NOT NULL,
+  project TEXT NOT NULL,
+  first_at INTEGER NOT NULL,
+  last_at INTEGER NOT NULL,
+  first_ref TEXT,
+  PRIMARY KEY (lead_id, project)
+);
+CREATE INDEX IF NOT EXISTS idx_lead_projects_project ON lead_projects(project);

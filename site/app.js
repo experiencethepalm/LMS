@@ -92,7 +92,7 @@
   async function api(path, opts = {}) {
     const res = await fetch(C.API_BASE + path, {
       ...opts,
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) },
+      headers: { 'content-type': 'application/json', 'x-project': C.PROJECT || 'unity', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) },
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: res.status });
@@ -336,8 +336,8 @@
     collectDwell();
     if (!pending.length || !token) return;
     const body = JSON.stringify({ token, events: pending.splice(0) });
-    if (useBeacon && navigator.sendBeacon) navigator.sendBeacon(C.API_BASE + '/api/track', new Blob([body], { type: 'text/plain' }));
-    else fetch(C.API_BASE + '/api/track', { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: true }).catch(() => {});
+    if (useBeacon && navigator.sendBeacon) navigator.sendBeacon(`${C.API_BASE}/api/track?project=${C.PROJECT || 'unity'}`, new Blob([body], { type: 'text/plain' }));
+    else fetch(`${C.API_BASE}/api/track?project=${C.PROJECT || 'unity'}`, { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: true }).catch(() => {});
   }
   // Time per section: the section under the middle of the screen gets the time (works for very tall
   // sections like the sketch story). Runs from page load, so story time read before verification is

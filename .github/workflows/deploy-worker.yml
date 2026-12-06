@@ -48,6 +48,8 @@ jobs:
           done
           npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE leads ADD COLUMN assigned_to TEXT" || echo "leads.assigned_to exists"
           npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE otps ADD COLUMN purpose TEXT DEFAULT 'buyer'" || echo "otps.purpose exists"
+          # every existing client is a Unity client (safe to repeat)
+          npx wrangler d1 execute palm-unity-leads --remote --command "INSERT OR IGNORE INTO lead_projects (lead_id, project, first_at, last_at, first_ref) SELECT id, 'unity', created_at, COALESCE(last_seen, created_at), first_ref FROM leads"
           npx wrangler d1 execute palm-unity-leads --remote --command "UPDATE salespeople SET role='sales' WHERE role IS NULL"
           npx wrangler d1 execute palm-unity-leads --remote --command "UPDATE leads SET assigned_to=first_ref WHERE assigned_to IS NULL AND first_ref IN (SELECT code FROM salespeople WHERE COALESCE(role,'sales') IN ('sales','super_admin'))"
           npx wrangler d1 execute palm-unity-leads --remote --command "CREATE INDEX IF NOT EXISTS idx_leads_assigned ON leads(assigned_to)"

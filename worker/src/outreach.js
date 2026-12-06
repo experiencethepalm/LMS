@@ -1,6 +1,7 @@
 // Team outreach: add clients by hand or in bulk, and send them the project brief on WhatsApp (via Wati).
 import { pushLead } from './crm.js';
 import { apiLog } from './apilog.js';
+import { PROJECTS, DEFAULT_PROJECT, touchProject } from './projects.js';
 import { json, bad, now, clean, readJson, normalisePhone, newShareId } from './lib.js';
 
 const WA_KEYS = ['wa_brief_template', 'wa_brief_name_param', 'wa_brief_link_param'];
@@ -48,6 +49,7 @@ export async function addLeads(request, env, me, log, ctx) {
     ).bind(phone, name, clean(r.email, 120) || null, clean(r.source, 80) || 'Manual', clean(r.notes, 1000) || null,
       assigned, cp || assigned, cp || assigned, newShareId(), newShareId(), me.code, t, t).run();
     const id = res.meta.last_row_id;
+    await touchProject(env, id, PROJECTS[b.project] ? b.project : DEFAULT_PROJECT, cp || assigned, t);
     await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(id, 'staff_added', by, 0, t).run();
     created.push({ id, name, phone });
   }

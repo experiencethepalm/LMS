@@ -2,6 +2,10 @@
 window.UNITY_CONFIG = {
   // Your Cloudflare Worker URL (from `npx wrangler deploy`), no trailing slash
   API_BASE: 'https://palm-unity-api.withered-sun-cb14.workers.dev',
+  // Which project this site is (the shared dashboard tags every client with it)
+  PROJECT: 'unity',
+  // Shared dashboard address (leave empty until admin.thepalm.in is live)
+  ADMIN_URL: '',
   // Sales contact shown on the page
   SALES_PHONE: '+917434006001',
   SALES_WHATSAPP: '917434006001', // digits only, with country code

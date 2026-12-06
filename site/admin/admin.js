@@ -10,6 +10,15 @@
   const SECTION_NAMES = { story: 'Story', overview: 'Overview', highlights: 'Highlights', gallery: 'Gallery', floorplans: 'Floor plans', payment: 'Payment plan', amenities: 'Amenities', specifications: 'Specs', location: 'Location', visit: 'Visit' };
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
 
+  // The dashboard lives at admin.thepalm.in. Old addresses forward there and carry the sign-in across,
+  // so nobody has to log in again.
+  if (C.ADMIN_URL && location.origin !== new URL(C.ADMIN_URL).origin) {
+    const t = store.get('unity_staff');
+    location.replace(C.ADMIN_URL.replace(/\/?$/, '/') + (t ? `#handoff=${encodeURIComponent(t)}` : ''));
+    return;
+  }
+  const hand = location.hash.match(/handoff=([^&]+)/);
+  if (hand) { store.set('unity_staff', decodeURIComponent(hand[1])); history.replaceState(null, '', location.pathname + location.search); }
   let token = store.get('unity_staff');
   let me = null, siteUrl = '', team = [], leadsCache = [], tab = 'followups';
 
@@ -248,6 +257,7 @@
     $('#view').innerHTML = `<div class="toolbar"><div class="left">
         <input id="q" placeholder="Search name or number" />
         <select id="fScope"><option value="all">All clients</option><option value="mine">My clients</option><option value="partners">Via channel partners</option><option value="unassigned">Unassigned</option><option value="internal">Team & test entries (hidden)</option>${staff().map((u) => `<option value="user:${u.code}">${esc(u.name)}'s clients</option>`).join('')}${partners().map((u) => `<option value="user:${u.code}">Via ${esc(u.name)}</option>`).join('')}</select>
+        <select id="fProj" hidden><option value="">All projects</option></select>
         <select id="fPri"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option></select>
         <select id="fStatus"><option value="">All statuses</option>${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       </div><div class="btnrow tb-actions"><button class="btn primary sm" id="addClient" aria-label="Add client">＋<span class="t-full"> Add client</span></button><button class="btn ghost sm" id="importClients" aria-label="Import clients">⇪<span class="t-full"> Import</span></button><button class="btn ghost sm btn-refresh" id="refresh" aria-label="Refresh"><span class="ic">↻</span><span class="t-full"> Refresh</span></button><button class="btn ghost sm" id="exportCsv" aria-label="Export CSV">⤓<span class="t-full"> Export CSV</span></button></div></div>
@@ -255,7 +265,7 @@
       <div id="crmBulk"></div>
       <table class="list"><thead><tr><th>Priority</th><th>Client</th><th class="hide-m">Came via</th><th class="hide-m">Signals</th><th class="hide-m">Status</th><th class="hide-m">Next follow-up</th></tr></thead><tbody id="leadRows"></tbody></table>`;
     $('#fScope').value = clientScope;
-    ['#q', '#fPri', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderLeads));
+    ['#q', '#fProj', '#fPri', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderLeads));
     $('#fScope').onchange = (e) => { clientScope = e.target.value; loadLeads(); };
     $('#refresh').onclick = (e) => refreshWith(e.currentTarget, loadLeads);
     $('#addClient').onclick = addClientForm;
@@ -408,8 +418,16 @@
     toast(stop || `Pushed ${sent} to CRM${failed ? ` · ${failed} failed (open the client to see why)` : ''}`);
     loadLeads();
   }
+  const projectLabel = (x) => ({ unity: 'Unity', altezza: 'Altezza' }[x] || x);
   function renderLeads() {
-    const leads = window.__leads || [];
+    const all = window.__leads || [];
+    // Project filter appears once clients span more than one project
+    const projs = [...new Set(all.flatMap((l) => (l.projects || '').split(',').filter(Boolean)))].sort();
+    const fp = $('#fProj'), multi = projs.length > 1;
+    fp.hidden = !multi;
+    if (multi && fp.options.length !== projs.length + 1) { const v = fp.value; fp.innerHTML = '<option value="">All projects</option>' + projs.map((x) => `<option value="${x}">${esc(projectLabel(x))}</option>`).join(''); fp.value = v; }
+    const pj = multi ? fp.value : '';
+    const leads = pj ? all.filter((l) => (l.projects || '').split(',').includes(pj)) : all;
     const q = $('#q').value.toLowerCase().trim(), pr = $('#fPri').value, st = $('#fStatus').value;
     const dayAgo = Date.now() / 1000 - 86400;
     // Stat tiles double as quick filters (tap again, or tap "Clients", to clear)
@@ -440,7 +458,7 @@
     const signals = (l) => `${l.wa_sent_at ? '<span class="tag tag-ok">Brief sent</span>' : ''}${l.openRequests.map((r) => `<span class="tag">${r === 'site_visit' ? 'Wants visit' : 'Callback'}</span>`).join('')}${l.sessions > 1 ? `<span class="tag">${l.sessions} visits</span>` : ''}${l.questions ? `<span class="tag">${l.questions} questions</span>` : ''}${l.referrals ? `<span class="tag tag-share">Brought ${l.referrals}</span>` : l.link_opens ? `<span class="tag tag-share">Shared · ${l.link_opens} opened</span>` : ''}`;
     $('#leadRows').innerHTML = rows.map((l) => { const sig = signals(l); return `<tr class="row" data-id="${l.id}">
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
-        <td><b>${esc(l.name)}</b><br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
+        <td><b>${esc(l.name)}</b>${multi ? (l.projects || '').split(',').filter(Boolean).map((x) => ` <span class="tag proj">${esc(projectLabel(x))}</span>`).join('') : ''}<br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
           <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
         <td class="hide-m">${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Manual') : 'Direct'}</span>`}</td>
         <td class="hide-m">${sig}</td>

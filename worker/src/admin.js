@@ -248,7 +248,8 @@ async function listLeads(env, me, url) {
        asg.name AS assigned_name,
        (SELECT COUNT(*) FROM leads x WHERE x.referred_by = l.id) AS referrals,
        (SELECT COUNT(DISTINCT o.device) FROM link_opens o WHERE o.by_lead = l.id) AS link_opens,
-       (SELECT MIN(f.due_at) FROM followups f WHERE f.lead_id = l.id AND f.status = 'open') AS next_followup
+       (SELECT MIN(f.due_at) FROM followups f WHERE f.lead_id = l.id AND f.status = 'open') AS next_followup,
+       (SELECT GROUP_CONCAT(lp.project) FROM lead_projects lp WHERE lp.lead_id = l.id) AS projects
      FROM leads l
      LEFT JOIN leads rb ON rb.id = l.referred_by
      LEFT JOIN salespeople src ON src.code = l.first_ref
