@@ -1,8 +1,8 @@
 {
  "_note": "Altezza content (from the Altezza brochure and presentation plans). Unit areas and the number of homes available are still to be confirmed.",
  "project": {
-  "name": "The Palm Altezza",
-  "shortName": "Altezza",
+  "name": "The Palm ALTEZZA",
+  "shortName": "ALTEZZA",
   "tagline": "Ready-to-move homes on Palm Road, near Sargasan Crossroad",
   "location": "Sargasan, Gandhinagar",
   "developer": "The Palm Group",
@@ -10,7 +10,7 @@
   "possession": "Ready to move",
   "homes": "3 BHK · 4 BHK Sky Villas",
   "rera": "PR/GJ/GANDHINAGAR/GANDHINAGAR/Others/RAA10315/130622",
-  "about": "The Palm Altezza is a completed, ready-to-move address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, just two on each floor and open on all sides, with a personal foyer and lift, a separate service entry, and 82% of the land kept open for landscape and amenities — a vehicle-free ground floor, pool, theatre, gym and gardens you can walk through today."
+  "about": "The Palm ALTEZZA is a completed, ready-to-move address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, just two on each floor and open on all sides, with a personal foyer and lift, a separate service entry, and 82% of the land kept open for landscape and amenities — a vehicle-free ground floor, pool, theatre, gym and gardens you can walk through today."
  },
  "highlights": [],
  "gallery": [
@@ -289,7 +289,7 @@
    "image": "assets/img/altezza-3bhk-plan.png",
    "w": 2000,
    "h": 1216,
-   "alt": "3 BHK unit plan, The Palm Altezza, Sargasan, Gandhinagar",
+   "alt": "3 BHK unit plan, The Palm ALTEZZA, Sargasan, Gandhinagar",
    "rooms": [
     {
      "room": "Drawing",
@@ -355,7 +355,7 @@
     "h": 675,
     "tab": "Floor plan",
     "caption": "Two homes per floor, each with its own foyer and lift",
-    "alt": "Typical floor cluster plan of The Palm Altezza with two homes per floor"
+    "alt": "Typical floor cluster plan of The Palm ALTEZZA with two homes per floor"
    }
   },
   {
@@ -367,7 +367,7 @@
    "w": 2000,
    "h": 1179,
    "tab": "Lower level",
-   "alt": "Sky Villa duplex lower level plan, The Palm Altezza, Gandhinagar",
+   "alt": "Sky Villa duplex lower level plan, The Palm ALTEZZA, Gandhinagar",
    "rooms": [
     {
      "room": "Living + dining (21 ft high)",
@@ -437,7 +437,7 @@
     "h": 1167,
     "tab": "Upper level",
     "caption": "Upper level · bridge over the double-height hall and a private terrace",
-    "alt": "Sky Villa duplex upper level plan, The Palm Altezza, Gandhinagar"
+    "alt": "Sky Villa duplex upper level plan, The Palm ALTEZZA, Gandhinagar"
    }
   }
  ],
