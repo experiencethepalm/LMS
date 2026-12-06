@@ -28,7 +28,7 @@
   <link rel="preload" href="assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css?v=1" />
-  <link rel="stylesheet" href="altezza.css?v=4" />
+  <link rel="stylesheet" href="altezza.css?v=5" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ApartmentComplex", "name": "The Palm ALTEZZA", "description": "Ready-to-move 3 BHK homes and 4 BHK Sky Villas on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, two per floor, with 82% open space.", "url": "https://altezza.thepalm.in/", "image": ["https://altezza.thepalm.in/assets/img/altezza-aerial-day.webp", "https://altezza.thepalm.in/assets/img/altezza-pool.webp"], "address": {"@type": "PostalAddress", "streetAddress": "Opp. Pelican, Palm Road, Nr. Sargasan Crossroad", "addressLocality": "Sargasan, Gandhinagar", "addressRegion": "Gujarat", "addressCountry": "IN"}, "numberOfBedrooms": "3-4", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "Only two homes per floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Vehicle-free ground floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "82% open space", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Overflow swimming pool", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Private theatre", "value": true}], "brand": {"@type": "Organization", "name": "The Palm Group", "url": "https://www.thepalm.in/"}}</script>
 </head>
 <body class="altezza">
@@ -39,15 +39,24 @@
     </button>
   </header>
 
-  <!-- Hook: one quiet full-screen photograph -->
-  <section class="ax-q" id="story" data-track="story" aria-label="The Palm ALTEZZA at dusk">
-    <img class="ax-q-img" src="assets/img/altezza-hero.webp" srcset="assets/img/altezza-hero-1200.webp 1200w, assets/img/altezza-hero.webp 2400w" sizes="100vw" alt="The Palm ALTEZZA towers and gardens at dusk, Sargasan, Gandhinagar" width="2400" height="1800" fetchpriority="high" />
-    <div class="ax-q-shade"></div>
-    <div class="ax-q-copy">
-      <h1><img src="assets/brand/altezza-logo-white.png" alt="The Palm ALTEZZA" class="ax-q-logo" width="360" height="112" />
-        <span class="ax-q-line">Ready to move. Sargasan, Gandhinagar.</span></h1>
+  <!-- Hook: photographs float past at different depths while one line at a time tells the story -->
+  <section class="ax-fl" id="story" data-track="story" aria-label="The Palm ALTEZZA">
+    <div class="ax-fl-stage">
+      <div class="ax-fl-photos" id="flPhotos" aria-hidden="true"></div>
+      <div class="ax-fl-text">
+        <h1 class="ax-fl-h1"><span class="ax-fl-cap" id="flCap">The Palm ALTEZZA · Sargasan, Gandhinagar</span>
+          <span class="ax-fl-line" id="flLine">Ready to move. Already home.</span></h1>
+      </div>
+      <span class="ax-fl-corner l">The Palm<br>ALTEZZA</span>
+      <span class="ax-fl-corner r" id="flCount">01 / 04</span>
+      <div class="ax-fl-hint" aria-hidden="true">Scroll<i></i></div>
     </div>
-    <div class="ax-q-hint" aria-hidden="true"><i></i></div>
+    <ol class="sr-only">
+      <li>Ready to move. Already home.</li>
+      <li>Only 70 homes — two on each floor.</li>
+      <li>82% open space — gardens, courts and a pool under open sky.</li>
+      <li>No vehicles on the ground floor — cars stay below, the ground is for people.</li>
+    </ol>
   </section>
 
   <main class="wrap">
@@ -196,10 +205,7 @@
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="config.js?v=1"></script>
-    <script>
-    // header turns solid once the opening photograph has scrolled away
-    (() => { const h = document.querySelector('.ax-q'); const f = () => document.body.classList.toggle('solid', !h || h.getBoundingClientRect().bottom < 60); addEventListener('scroll', f, { passive: true }); f(); })();
-  </script>
+    <script src="float.js?v=1"></script>
   <script src="app.js?v=1"></script>
 </body>
 </html>
