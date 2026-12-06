@@ -30,72 +30,60 @@
   <link rel="preload" href="assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css?v=1" />
-  <link rel="stylesheet" href="altezza.css?v=8" />
+  <link rel="stylesheet" href="altezza.css?v=12" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ApartmentComplex", "name": "The Palm ALTEZZA", "description": "Ready-to-move 3 BHK homes and 4 BHK Sky Villas on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, two per floor, with 82% open space.", "url": "https://altezza.thepalm.in/", "image": ["https://altezza.thepalm.in/assets/img/altezza-aerial-day.webp", "https://altezza.thepalm.in/assets/img/altezza-pool.webp"], "address": {"@type": "PostalAddress", "streetAddress": "Opp. Pelican, Palm Road, Nr. Sargasan Crossroad", "addressLocality": "Sargasan, Gandhinagar", "addressRegion": "Gujarat", "addressCountry": "IN"}, "numberOfBedrooms": "3-4", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "Only two homes per floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Vehicle-free ground floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "82% open space", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Overflow swimming pool", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Private theatre", "value": true}], "brand": {"@type": "Organization", "name": "The Palm Group", "url": "https://www.thepalm.in/"}}</script>
 </head>
 <body class="altezza">
-  <header class="topbar ax-mast">
-    <a href="#top" class="ax-brand" aria-label="The Palm ALTEZZA, home"><span>The Palm</span><img src="assets/brand/altezza-logo.png" alt="ALTEZZA" width="96" height="30" /></a>
-    <nav class="ax-nav" aria-label="Main navigation"><a href="#gallery-story">Gallery</a><a class="ax-nav-homes" href="#gate" id="navHomes">Homes</a><a class="ax-outline" href="#gate" id="navVisit">Site visit</a></nav>
-    <button class="icon-btn hidden" id="shareBtn" aria-label="Share"></button>
-  </header>
-
-  <span id="top"></span>
-  <section class="ax-hero2" id="story" data-track="story" aria-labelledby="axTitle">
-    <img src="assets/img/altezza-aerial-dusk.webp" srcset="assets/img/altezza-aerial-dusk-800.webp 800w, assets/img/altezza-aerial-dusk.webp 1600w" sizes="100vw" alt="The towers, landscaped courtyard and swimming pool at The Palm ALTEZZA at dusk" fetchpriority="high" />
-    <div class="ax-hero2-copy ax-w"><p class="ax-small">The Palm Group</p><h1 id="axTitle"><img src="assets/brand/altezza-logo-white.png" alt="The Palm ALTEZZA" class="ax-hero-logo" width="360" height="112" /></h1>
-      <div class="ax-hero2-bottom"><p>3 BHK residences in Sargasan, Gandhinagar</p><p class="ax-small">Ready for possession</p></div></div>
+  <div class="d-scope">
+  <header class="d-mast d-wrap" id="top"><a href="#top" class="d-brand" aria-label="The Palm ALTEZZA, home"><span>The Palm</span><img src="assets/brand/altezza-logo.png" alt="Altezza" width="112" height="35" /></a><nav aria-label="Main navigation"><a href="#gallery">Gallery</a><a class="d-home-nav" href="#gate" id="navHomes">Homes</a><a class="d-outline" href="#gate" id="navVisit">Site visit</a></nav><button class="hidden" id="shareBtn" aria-label="Share"></button></header>
+  <section class="d-hero" id="story" data-track="story" aria-labelledby="title">
+    <img src="assets/img/altezza-aerial-evening.webp" srcset="assets/img/altezza-aerial-evening-800.webp 800w, assets/img/altezza-aerial-evening.webp 1600w" sizes="100vw" alt="The landscaped courtyard, lawn and swimming pool at The Palm ALTEZZA at dusk" fetchpriority="high" />
+    <div class="d-hero-copy d-wrap"><p class="d-small">The Palm Group</p><h1 id="title">Altezza</h1><div class="d-hero-bottom"><p>3 BHK residences in Sargasan, Gandhinagar</p><p class="d-small">Ready for possession</p></div></div>
   </section>
-
-  <section class="ax-intro ax-w about" id="about" aria-labelledby="introTitle">
-    <p class="ax-small ax-rule">The project</p>
-    <div><h2 id="introTitle">Life around<br>the garden.</h2>
-      <p>The Palm ALTEZZA is a completed, ready-to-move address by The Palm Group on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, two on each floor, with a personal foyer and lift for every home, a vehicle-free ground floor and 82% of the land kept open for gardens, a swimming pool, a private theatre, a gym and sports courts.</p></div>
+  <section class="d-intro d-wrap" id="about" aria-labelledby="intro-title">
+    <p class="d-small d-rule-label">The project</p><div><h2 id="intro-title">Life around<br>the garden.</h2><p>At The Palm ALTEZZA, three-bedroom homes are set around planted courtyards, shaded seating and a poolside deck. Only 70 homes, two on each floor, on Palm Road near Sargasan Crossroad, Gandhinagar — completed and ready to move in.</p></div>
   </section>
-
-  <section class="ax-w ax-gal" id="gallery-story" aria-labelledby="galTitle">
-    <h2 id="galTitle">Gallery</h2>
-    <p class="ax-story-intro">Scroll to explore ALTEZZA, from arrival to dusk.</p>
-    <div class="ax-story">
-      <figure class="ax-stage">
-        <div class="ax-frame" aria-hidden="true">
-          <img src="assets/img/altezza-entrance.webp" alt="" class="on" decoding="async" />
-          <img src="assets/img/altezza-center-square.webp" alt="" decoding="async" loading="lazy" />
-          <img src="assets/img/altezza-pool.webp" alt="" decoding="async" loading="lazy" />
-          <img src="assets/img/altezza-gazebo.webp" alt="" decoding="async" loading="lazy" />
-          <img src="assets/img/altezza-sample-living-dining.webp" alt="" decoding="async" loading="lazy" />
-          <img src="assets/img/altezza-aerial-pool.webp" alt="" decoding="async" loading="lazy" />
+  <section id="gallery" class="d-gallery d-wrap" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Gallery</h2>
+    <p class="d-story-intro">Scroll to explore Altezza, from arrival to dusk.</p>
+    <div class="d-story">
+      <figure class="d-story-stage">
+        <div class="d-story-frame" aria-hidden="true">
+          <img src="assets/img/altezza-lobby.webp" alt="" class="is-active" decoding="async" />
+          <img src="assets/img/altezza-courtyard.webp" alt="" decoding="async" />
+          <img src="assets/img/altezza-pool.webp" alt="" decoding="async" />
+          <img src="assets/img/altezza-pavilion.webp" alt="" decoding="async" />
+          <img src="assets/img/altezza-aerial-evening.webp" alt="" decoding="async" />
         </div>
-        <figcaption class="ax-cap"><span id="axCap">The entrance on Palm Road</span><nav class="ax-prog" aria-label="Gallery chapters"><a href="#s-arrival" aria-label="Arrival" aria-current="step"></a><a href="#s-square" aria-label="The center square"></a><a href="#s-pool" aria-label="Poolside"></a><a href="#s-gazebo" aria-label="The gazebo"></a><a href="#s-home" aria-label="The sample home"></a><a href="#s-dusk" aria-label="From above"></a></nav></figcaption>
+        <figcaption class="d-story-caption"><span id="story-caption">The arrival lobby</span><nav class="d-story-progress" aria-label="Gallery chapters"><a href="#arrival" aria-label="Arrival" aria-current="step"></a><a href="#courtyards" aria-label="The courtyard"></a><a href="#poolside" aria-label="Poolside"></a><a href="#pavilion" aria-label="The garden pavilion"></a><a href="#dusk" aria-label="Altezza at dusk"></a></nav></figcaption>
       </figure>
-      <div class="ax-trail">
-        <article class="ax-step" id="s-arrival" data-caption="The entrance on Palm Road"><div><h3>Arrival</h3><p>A quiet entrance off Palm Road. Cars go straight down to the basements.</p></div></article>
-        <article class="ax-step" id="s-square" data-caption="The center square"><div><h3>The center square</h3><p>A vehicle-free ground floor, planted and shaded, between the towers.</p></div></article>
-        <article class="ax-step" id="s-pool" data-caption="The swimming pool and deck"><div><h3>Poolside</h3><p>An overflow pool with a deck, loungers and tropical planting.</p></div></article>
-        <article class="ax-step" id="s-gazebo" data-caption="The gazebo by the courts"><div><h3>The gazebo</h3><p>Shaded seating beside the badminton and volleyball courts.</p></div></article>
-        <article class="ax-step" id="s-home" data-caption="The furnished sample home"><div><h3>The sample home</h3><p>Walk through a finished, furnished home before you decide.</p></div></article>
-        <article class="ax-step" id="s-dusk" data-caption="The pool courtyard from above"><div><h3>Only 70 homes</h3><p>Two on each floor, and 82% of the land left open.</p></div></article>
+      <div class="d-story-trail">
+        <article class="d-story-step" id="arrival" data-caption="The arrival lobby"><div><h3>Arrival</h3><p>Timber ceilings and layered planting frame the entrance.</p></div></article>
+        <article class="d-story-step" id="courtyards" data-caption="Shaded courtyard seating"><div><h3>The courtyard</h3><p>A planted courtyard with shaded places to sit.</p></div></article>
+        <article class="d-story-step" id="poolside" data-caption="The swimming pool and deck"><div><h3>Poolside</h3><p>A pool deck bordered by brick and tropical planting.</p></div></article>
+        <article class="d-story-step" id="pavilion" data-caption="The garden gym at dusk"><div><h3>The garden pavilion</h3><p>The glass-fronted gym looks out onto the garden.</p></div></article>
+        <article class="d-story-step" id="dusk" data-caption="The courtyard and swimming pool at dusk"><div><h3>Altezza at dusk</h3><p>From above, the lawn, pool and pavilion come together.</p></div></article>
       </div>
     </div>
-      <details class="ax-browse" id="allPhotos">
-        <summary>Browse all photos <span>(29)</span></summary>
-        <div class="ax-filters" role="group" aria-label="Filter photos"><button type="button" aria-pressed="true" data-f="All">All</button><button type="button" aria-pressed="false" data-f="Architecture &amp; landscape">Architecture &amp; landscape</button><button type="button" aria-pressed="false" data-f="Amenities">Amenities</button><button type="button" aria-pressed="false" data-f="Sample home">Sample home</button></div>
-        <div class="ax-photos" id="axPhotos"></div>
-      </details>
+    <details class="d-gallery-browser" id="allPhotos"><summary>Browse all photos</summary>
+      <div class="d-filters" aria-label="Filter the gallery"><button type="button" aria-pressed="true" data-f="All">All</button><button type="button" aria-pressed="false" data-f="Architecture">Architecture</button><button type="button" aria-pressed="false" data-f="Landscape">Landscape</button><button type="button" aria-pressed="false" data-f="Amenities">Amenities</button><button type="button" aria-pressed="false" data-f="Sample home">Sample home</button></div>
+      <div class="d-photos" id="axPhotos"></div>
+    </details>
   </section>
+  </div>
 
   <dialog class="ax-viewer" id="axViewer" aria-label="Photo viewer"><div class="ax-vbar"><span id="axVCount"></span><div><button type="button" id="axPrev">Previous</button> <button type="button" id="axNext">Next</button> <button type="button" id="axClose">Close</button></div></div><img alt="" id="axVImg" /><p id="axVCap"></p></dialog>
-  <script>window.AX_PHOTOS = [["assets/img/altezza-aerial-day-800.webp", "assets/img/altezza-aerial-day.webp", "The towers", "Architecture & landscape"], ["assets/img/altezza-aerial-dusk-800.webp", "assets/img/altezza-aerial-dusk.webp", "At dusk", "Architecture & landscape"], ["assets/img/altezza-aerial-pool-800.webp", "assets/img/altezza-aerial-pool.webp", "Pool & gardens", "Architecture & landscape"], ["assets/img/altezza-entrance-800.webp", "assets/img/altezza-entrance.webp", "Entrance", "Architecture & landscape"], ["assets/img/altezza-center-square-800.webp", "assets/img/altezza-center-square.webp", "Center square", "Architecture & landscape"], ["assets/img/altezza-pool-800.webp", "assets/img/altezza-pool.webp", "Swimming pool", "Amenities"], ["assets/img/altezza-pool-evening-800.webp", "assets/img/altezza-pool-evening.webp", "Pool at evening", "Amenities"], ["assets/img/altezza-amphitheatre-800.webp", "assets/img/altezza-amphitheatre.webp", "Amphitheatre", "Amenities"], ["assets/img/altezza-zen-garden-800.webp", "assets/img/altezza-zen-garden.webp", "Zen garden", "Architecture & landscape"], ["assets/img/altezza-garden-walk-800.webp", "assets/img/altezza-garden-walk.webp", "Garden walk", "Architecture & landscape"], ["assets/img/altezza-gazebo-800.webp", "assets/img/altezza-gazebo.webp", "Gazebo", "Amenities"], ["assets/img/altezza-julla-court-800.webp", "assets/img/altezza-julla-court.webp", "Julla court", "Amenities"], ["assets/img/altezza-badminton-800.webp", "assets/img/altezza-badminton.webp", "Badminton court", "Amenities"], ["assets/img/altezza-box-cricket-800.webp", "assets/img/altezza-box-cricket.webp", "Box cricket", "Amenities"], ["assets/img/altezza-kids-play-800.webp", "assets/img/altezza-kids-play.webp", "Kids play area", "Amenities"], ["assets/img/altezza-theatre-800.webp", "assets/img/altezza-theatre.webp", "Theatre", "Amenities"], ["assets/img/altezza-games-800.webp", "assets/img/altezza-games.webp", "Indoor games", "Amenities"], ["assets/img/altezza-gym-800.webp", "assets/img/altezza-gym.webp", "Gym", "Amenities"], ["assets/img/altezza-lounge-800.webp", "assets/img/altezza-lounge.webp", "Lounge", "Amenities"], ["assets/img/altezza-lawn-800.webp", "assets/img/altezza-lawn.webp", "Lawn", "Architecture & landscape"], ["assets/img/altezza-sample-living-800.webp", "assets/img/altezza-sample-living.webp", "Living", "Sample home"], ["assets/img/altezza-sample-living-dining-800.webp", "assets/img/altezza-sample-living-dining.webp", "Living & dining", "Sample home"], ["assets/img/altezza-sample-dining-800.webp", "assets/img/altezza-sample-dining.webp", "Dining", "Sample home"], ["assets/img/altezza-sample-kitchen-800.webp", "assets/img/altezza-sample-kitchen.webp", "Kitchen", "Sample home"], ["assets/img/altezza-sample-master-800.webp", "assets/img/altezza-sample-master.webp", "Master bedroom", "Sample home"], ["assets/img/altezza-sample-bedroom-800.webp", "assets/img/altezza-sample-bedroom.webp", "Bedroom", "Sample home"], ["assets/img/altezza-sample-bath-800.webp", "assets/img/altezza-sample-bath.webp", "Bathroom", "Sample home"], ["assets/img/altezza-sample-balcony-800.webp", "assets/img/altezza-sample-balcony.webp", "Balcony", "Sample home"], ["assets/img/altezza-sample-foyer-800.webp", "assets/img/altezza-sample-foyer.webp", "Foyer", "Sample home"]];</script>
+  <script>window.AX_PHOTOS = [["assets/img/altezza-center-square-800.webp", "assets/img/altezza-center-square.webp", "The courtyard from above", "Architecture"], ["assets/img/altezza-lobby-800.webp", "assets/img/altezza-lobby.webp", "The arrival lobby", "Architecture"], ["assets/img/altezza-courtyard-800.webp", "assets/img/altezza-courtyard.webp", "Shaded courtyard seating", "Landscape"], ["assets/img/altezza-lawn-pergola-800.webp", "assets/img/altezza-lawn-pergola.webp", "The lawn and pergola", "Landscape"], ["assets/img/altezza-pavilion-800.webp", "assets/img/altezza-pavilion.webp", "The garden gym at dusk", "Amenities"], ["assets/img/altezza-pool-800.webp", "assets/img/altezza-pool.webp", "The swimming pool and deck", "Amenities"], ["assets/img/altezza-theatre-800.webp", "assets/img/altezza-theatre.webp", "The home theatre", "Amenities"], ["assets/img/altezza-aerial-pool-800.webp", "assets/img/altezza-aerial-pool.webp", "The pool courtyard from above", "Landscape"], ["assets/img/altezza-aerial-day-800.webp", "assets/img/altezza-aerial-day.webp", "The towers", "Architecture"], ["assets/img/altezza-entrance-800.webp", "assets/img/altezza-entrance.webp", "The entrance on Palm Road", "Architecture"], ["assets/img/altezza-zen-garden-800.webp", "assets/img/altezza-zen-garden.webp", "The zen garden", "Landscape"], ["assets/img/altezza-garden-walk-800.webp", "assets/img/altezza-garden-walk.webp", "The garden walk", "Landscape"], ["assets/img/altezza-julla-court-800.webp", "assets/img/altezza-julla-court.webp", "The julla court", "Amenities"], ["assets/img/altezza-gazebo-800.webp", "assets/img/altezza-gazebo.webp", "The gazebo", "Amenities"], ["assets/img/altezza-amphitheatre-800.webp", "assets/img/altezza-amphitheatre.webp", "The amphitheatre", "Amenities"], ["assets/img/altezza-games-800.webp", "assets/img/altezza-games.webp", "Indoor games", "Amenities"], ["assets/img/altezza-gym-800.webp", "assets/img/altezza-gym.webp", "The gym", "Amenities"], ["assets/img/altezza-kids-play-800.webp", "assets/img/altezza-kids-play.webp", "Children’s play area", "Amenities"], ["assets/img/altezza-badminton-800.webp", "assets/img/altezza-badminton.webp", "Badminton court", "Amenities"], ["assets/img/altezza-sample-living-800.webp", "assets/img/altezza-sample-living.webp", "Sample home · living", "Sample home"], ["assets/img/altezza-sample-living-dining-800.webp", "assets/img/altezza-sample-living-dining.webp", "Sample home · living & dining", "Sample home"], ["assets/img/altezza-sample-kitchen-800.webp", "assets/img/altezza-sample-kitchen.webp", "Sample home · kitchen", "Sample home"], ["assets/img/altezza-sample-master-800.webp", "assets/img/altezza-sample-master.webp", "Sample home · master bedroom", "Sample home"], ["assets/img/altezza-sample-bedroom-800.webp", "assets/img/altezza-sample-bedroom.webp", "Sample home · bedroom", "Sample home"], ["assets/img/altezza-sample-bath-800.webp", "assets/img/altezza-sample-bath.webp", "Sample home · bathroom", "Sample home"], ["assets/img/altezza-sample-balcony-800.webp", "assets/img/altezza-sample-balcony.webp", "Sample home · balcony", "Sample home"]];</script>
 
   <main class="wrap">
 
-    <section id="gate">
+    <section id="gate" class="d-homes">
+      <div class="d-homes-copy"><p class="d-small">The residences</p><h2>3 BHK homes</h2><p>Verify your WhatsApp number to open the unit plans with room sizes, specifications, the sample home and Ask ALTEZZA.</p></div>
+      <div class="d-homes-form">
       </div>
 
       <div class="card gate-card" id="stepDetails">
-        <p class="eyebrow">Step inside</p>
-        <h2>See the homes in full</h2>
-        <p class="muted">Verify your WhatsApp number to open the unit plans with room sizes, the full photo gallery and sample home, specifications, amenities and location, and Ask ALTEZZA, our project assistant.</p>
+        <h3>Verify on WhatsApp</h3>
         <form id="detailsForm" novalidate>
           <label>Full name<input name="name" autocomplete="name" placeholder="Your full name" required /></label>
           <label>WhatsApp number
@@ -126,6 +114,7 @@
         <p>Need help?</p>
         <a class="pill" data-cta="call" id="helpCall">Call</a>
         <a class="pill" data-cta="whatsapp" id="helpWa" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
       </div>
     </section>
 
@@ -225,7 +214,7 @@
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="config.js?v=1"></script>
-    <script src="story.js?v=2"></script>
+    <script src="story.js?v=3"></script>
   <script src="app.js?v=1"></script>
 </body>
 </html>
