@@ -25,15 +25,17 @@
     gtag('config', 'G-1YKCQTELJG', { allow_enhanced_conversions: true });
     gtag('config', 'AW-792400131', { allow_enhanced_conversions: true });
   </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/brand/the-palm-leaf.png" />
   <link rel="preload" href="assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css?v=1" />
-  <link rel="stylesheet" href="altezza.css?v=7" />
+  <link rel="stylesheet" href="altezza.css?v=8" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ApartmentComplex", "name": "The Palm ALTEZZA", "description": "Ready-to-move 3 BHK homes and 4 BHK Sky Villas on Palm Road, near Sargasan Crossroad, Gandhinagar. Only 70 homes, two per floor, with 82% open space.", "url": "https://altezza.thepalm.in/", "image": ["https://altezza.thepalm.in/assets/img/altezza-aerial-day.webp", "https://altezza.thepalm.in/assets/img/altezza-pool.webp"], "address": {"@type": "PostalAddress", "streetAddress": "Opp. Pelican, Palm Road, Nr. Sargasan Crossroad", "addressLocality": "Sargasan, Gandhinagar", "addressRegion": "Gujarat", "addressCountry": "IN"}, "numberOfBedrooms": "3-4", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "Only two homes per floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Vehicle-free ground floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "82% open space", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Overflow swimming pool", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Private theatre", "value": true}], "brand": {"@type": "Organization", "name": "The Palm Group", "url": "https://www.thepalm.in/"}}</script>
 </head>
 <body class="altezza">
   <header class="topbar ax-mast">
-    <a href="#top" class="ax-brand" aria-label="The Palm ALTEZZA, home"><span>The Palm</span>Altezza</a>
+    <a href="#top" class="ax-brand" aria-label="The Palm ALTEZZA, home"><span>The Palm</span><img src="assets/brand/altezza-logo.png" alt="ALTEZZA" width="96" height="30" /></a>
     <nav class="ax-nav" aria-label="Main navigation"><a href="#gallery-story">Gallery</a><a class="ax-nav-homes" href="#gate" id="navHomes">Homes</a><a class="ax-outline" href="#gate" id="navVisit">Site visit</a></nav>
     <button class="icon-btn hidden" id="shareBtn" aria-label="Share"></button>
   </header>
@@ -41,7 +43,7 @@
   <span id="top"></span>
   <section class="ax-hero2" id="story" data-track="story" aria-labelledby="axTitle">
     <img src="assets/img/altezza-aerial-dusk.webp" srcset="assets/img/altezza-aerial-dusk-800.webp 800w, assets/img/altezza-aerial-dusk.webp 1600w" sizes="100vw" alt="The towers, landscaped courtyard and swimming pool at The Palm ALTEZZA at dusk" fetchpriority="high" />
-    <div class="ax-hero2-copy ax-w"><p class="ax-small">The Palm Group</p><h1 id="axTitle">Altezza</h1>
+    <div class="ax-hero2-copy ax-w"><p class="ax-small">The Palm Group</p><h1 id="axTitle"><img src="assets/brand/altezza-logo-white.png" alt="The Palm ALTEZZA" class="ax-hero-logo" width="360" height="112" /></h1>
       <div class="ax-hero2-bottom"><p>3 BHK residences in Sargasan, Gandhinagar</p><p class="ax-small">Ready for possession</p></div></div>
   </section>
 
@@ -75,15 +77,19 @@
         <article class="ax-step" id="s-dusk" data-caption="The pool courtyard from above"><div><h3>Only 70 homes</h3><p>Two on each floor, and 82% of the land left open.</p></div></article>
       </div>
     </div>
+      <details class="ax-browse" id="allPhotos">
+        <summary>Browse all photos <span>(29)</span></summary>
+        <div class="ax-filters" role="group" aria-label="Filter photos"><button type="button" aria-pressed="true" data-f="All">All</button><button type="button" aria-pressed="false" data-f="Architecture &amp; landscape">Architecture &amp; landscape</button><button type="button" aria-pressed="false" data-f="Amenities">Amenities</button><button type="button" aria-pressed="false" data-f="Sample home">Sample home</button></div>
+        <div class="ax-photos" id="axPhotos"></div>
+      </details>
   </section>
+
+  <dialog class="ax-viewer" id="axViewer" aria-label="Photo viewer"><div class="ax-vbar"><span id="axVCount"></span><div><button type="button" id="axPrev">Previous</button> <button type="button" id="axNext">Next</button> <button type="button" id="axClose">Close</button></div></div><img alt="" id="axVImg" /><p id="axVCap"></p></dialog>
+  <script>window.AX_PHOTOS = [["assets/img/altezza-aerial-day-800.webp", "assets/img/altezza-aerial-day.webp", "The towers", "Architecture & landscape"], ["assets/img/altezza-aerial-dusk-800.webp", "assets/img/altezza-aerial-dusk.webp", "At dusk", "Architecture & landscape"], ["assets/img/altezza-aerial-pool-800.webp", "assets/img/altezza-aerial-pool.webp", "Pool & gardens", "Architecture & landscape"], ["assets/img/altezza-entrance-800.webp", "assets/img/altezza-entrance.webp", "Entrance", "Architecture & landscape"], ["assets/img/altezza-center-square-800.webp", "assets/img/altezza-center-square.webp", "Center square", "Architecture & landscape"], ["assets/img/altezza-pool-800.webp", "assets/img/altezza-pool.webp", "Swimming pool", "Amenities"], ["assets/img/altezza-pool-evening-800.webp", "assets/img/altezza-pool-evening.webp", "Pool at evening", "Amenities"], ["assets/img/altezza-amphitheatre-800.webp", "assets/img/altezza-amphitheatre.webp", "Amphitheatre", "Amenities"], ["assets/img/altezza-zen-garden-800.webp", "assets/img/altezza-zen-garden.webp", "Zen garden", "Architecture & landscape"], ["assets/img/altezza-garden-walk-800.webp", "assets/img/altezza-garden-walk.webp", "Garden walk", "Architecture & landscape"], ["assets/img/altezza-gazebo-800.webp", "assets/img/altezza-gazebo.webp", "Gazebo", "Amenities"], ["assets/img/altezza-julla-court-800.webp", "assets/img/altezza-julla-court.webp", "Julla court", "Amenities"], ["assets/img/altezza-badminton-800.webp", "assets/img/altezza-badminton.webp", "Badminton court", "Amenities"], ["assets/img/altezza-box-cricket-800.webp", "assets/img/altezza-box-cricket.webp", "Box cricket", "Amenities"], ["assets/img/altezza-kids-play-800.webp", "assets/img/altezza-kids-play.webp", "Kids play area", "Amenities"], ["assets/img/altezza-theatre-800.webp", "assets/img/altezza-theatre.webp", "Theatre", "Amenities"], ["assets/img/altezza-games-800.webp", "assets/img/altezza-games.webp", "Indoor games", "Amenities"], ["assets/img/altezza-gym-800.webp", "assets/img/altezza-gym.webp", "Gym", "Amenities"], ["assets/img/altezza-lounge-800.webp", "assets/img/altezza-lounge.webp", "Lounge", "Amenities"], ["assets/img/altezza-lawn-800.webp", "assets/img/altezza-lawn.webp", "Lawn", "Architecture & landscape"], ["assets/img/altezza-sample-living-800.webp", "assets/img/altezza-sample-living.webp", "Living", "Sample home"], ["assets/img/altezza-sample-living-dining-800.webp", "assets/img/altezza-sample-living-dining.webp", "Living & dining", "Sample home"], ["assets/img/altezza-sample-dining-800.webp", "assets/img/altezza-sample-dining.webp", "Dining", "Sample home"], ["assets/img/altezza-sample-kitchen-800.webp", "assets/img/altezza-sample-kitchen.webp", "Kitchen", "Sample home"], ["assets/img/altezza-sample-master-800.webp", "assets/img/altezza-sample-master.webp", "Master bedroom", "Sample home"], ["assets/img/altezza-sample-bedroom-800.webp", "assets/img/altezza-sample-bedroom.webp", "Bedroom", "Sample home"], ["assets/img/altezza-sample-bath-800.webp", "assets/img/altezza-sample-bath.webp", "Bathroom", "Sample home"], ["assets/img/altezza-sample-balcony-800.webp", "assets/img/altezza-sample-balcony.webp", "Balcony", "Sample home"], ["assets/img/altezza-sample-foyer-800.webp", "assets/img/altezza-sample-foyer.webp", "Foyer", "Sample home"]];</script>
 
   <main class="wrap">
 
     <section id="gate">
-      <div class="glance">
-        <div><span>Locality</span><b>Sargasan</b></div>
-        <div><span>Homes</span><b>3 BHK · Sky Villas</b></div>
-        <div><span>Status</span><b>Ready to move</b></div>
       </div>
 
       <div class="card gate-card" id="stepDetails">
@@ -139,6 +145,7 @@
 
   <section class="group" id="palmgroup" aria-labelledby="pgTitle">
     <div class="wrap">
+      <img src="assets/brand/the-palm-leaf.png" alt="The Palm Group" class="ax-leaf" width="56" height="56" loading="lazy" />
       <p class="eyebrow">The developer</p>
       <h2 id="pgTitle">About The Palm Group</h2>
       <p>Founded in Gandhinagar in 2017 by civil engineers Dinesh Santoki and Jashu Patel, with over three decades in construction behind them, The Palm Group designs and builds every project under one roof. From The Palm ALTEZZA in Sargasan to The Palm Unity in Kudasan, each home is shaped by our own architects and engineers, from the first sketch to handover.</p>
@@ -218,7 +225,7 @@
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="config.js?v=1"></script>
-    <script src="story.js?v=1"></script>
+    <script src="story.js?v=2"></script>
   <script src="app.js?v=1"></script>
 </body>
 </html>
