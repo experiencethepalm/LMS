@@ -75,9 +75,9 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 /* verification in the draft's "residences" band */
 .altezza main.wrap { max-width: none; padding: 0; margin: 0; }
 .altezza #gate.d-homes { max-width: none; margin: 0; }
-.d-homes { background: #e8e8df; padding: clamp(48px, 8vw, 110px) var(--gutter); display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: clamp(30px, 8vw, 120px); }
+.d-homes { background: #e8e8df; padding: clamp(48px, 8vw, 110px) var(--gutter); display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: clamp(30px, 8vw, 120px); row-gap: 14px; align-content: start; }
 .d-homes > * { grid-column: 2; }
-.d-homes > .d-homes-copy { grid-column: 1; grid-row: 1 / span 6; }
+.d-homes > .d-homes-copy { grid-column: 1; grid-row: 1 / span 3; }
 .d-homes-copy h2 { margin: 14px 0 22px; }
 .d-homes-copy p:not(.d-small) { margin-bottom: 22px; color: var(--ink); }
 .d-homes .gate-card { background: #fff; border: 0; border-radius: 0; box-shadow: none; padding: 22px; margin: 0; }
