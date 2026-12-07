@@ -19,3 +19,14 @@ if [ "$MODE" = "preview" ]; then
   sed -i 's#<meta name="robots" content="index, follow, max-image-preview:large" />#<meta name="robots" content="noindex" />#' "$OUT/index.html"
   rm -f "$OUT/CNAME"
 fi
+
+# Speed: one minified stylesheet and minified scripts (falls back to the plain files if esbuild isn't available)
+ESB="npx --yes esbuild@0.24.0"
+if $ESB --version >/dev/null 2>&1; then
+  cat "$OUT/styles.css" "$OUT/altezza.css" > "$OUT/site.src.css"
+  $ESB "$OUT/site.src.css" --minify --log-level=error --outfile="$OUT/site.css" && rm -f "$OUT/site.src.css"
+  CV=$(md5sum "$OUT/site.css" | cut -c1-8)
+  sed -i -E -e "s#  <link rel=\"stylesheet\" href=\"styles.css\?v=[0-9]+\" />#  <link rel=\"stylesheet\" href=\"site.css?v=$CV\" />#" -e "/<link rel=\"stylesheet\" href=\"altezza.css\?v=[0-9]+\" \/>/d" "$OUT/index.html"
+  for f in app.js map.js story.js; do $ESB "$OUT/$f" --minify --target=es2020 --log-level=error --allow-overwrite --outfile="$OUT/$f"; done
+fi
+

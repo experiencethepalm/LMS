@@ -7,16 +7,16 @@ Developer: The Palm Group (https://www.thepalm.in/)
 Status: Ready Possession (completed; homes can be visited and moved into)
 Gujarat RERA: PR/GJ/GANDHINAGAR/GANDHINAGAR/Others/RAA10315/130622
 
-## Homes
+**Homes**
 - 3 BHK Signature Homes: drawing room, dining, kitchen with wash area and store, pooja space, three bedrooms each with an attached toilet, walk-out balconies on three sides, a personal foyer with its own lift and a separate service entry. 2 car parks allotted.
 - 4 BHK Sky Villas: duplex homes with a 21-ft double-height living and dining hall, a corridor bridge on the upper level and a private terrace.
 - Two homes per floor, open on all sides. A furnished sample home is on site.
 - Unit plans with room sizes are shared after a quick WhatsApp verification on the official page, or on request from the sales team.
 
-## Amenities
+**Amenities**
 Swimming pool, gym, theatre, amphitheatre, multipurpose hall and library, indoor games, rooftop yoga deck, zen garden, pickleball court, box cricket, children's play area, center square, julla court, gazebo, barbeque area. 82% open space; vehicle-free ground floor.
 
-## Location
+**Location**
 Opp. Swagat Pelican, Palm Road, Nr. Sargasan Crossroad, Sargasan, Gandhinagar, Gujarat 382419, India.
 Coordinates: 23.1840247, 72.612343
 Google Maps: https://www.google.com/maps/place/?q=place_id:ChIJ_QhvN-MpXDkREBark4LpiGA
@@ -30,13 +30,26 @@ Approximate drive by road from ALTEZZA, without traffic:
 - SG Highway (Vaishnodevi Circle): 15.4 km, about 15 min
 - Ahmedabad Airport: 20.9 km, about 27 min
 
-## Contact and site visits
+**Contact and site visits**
 - Phone / WhatsApp: +91 74340 06001
 - Email: marketing@thepalm.in
 - Book a site visit: https://altezza.thepalm.in/#gate
 
-## Also by The Palm Group
-- The Palm UNITY, Kudasan, Gandhinagar — 3 & 4 BHK homes and penthouses: https://unity.thepalm.in/
-- The Palm, Gandhinagar (completed): https://www.thepalm.in/
 
 Prices are not published; ask the sales team for current availability and pricing.
+
+## Pages
+
+- [The Palm ALTEZZA project page](https://altezza.thepalm.in/): Photos, the scroll gallery and the project story; floor plans with room sizes, sample home photos, amenities and the location map open after a quick WhatsApp verification.
+- [Book a site visit](https://altezza.thepalm.in/#gate): Verify on WhatsApp, then pick a visit slot or request a callback.
+- [Buyer privacy notice](https://altezza.thepalm.in/privacy.html): How the WhatsApp number and page activity are used.
+- [Sitemap](https://altezza.thepalm.in/sitemap.xml): Pages and images on this site.
+
+## Location
+
+- [Google Maps: The Palm ALTEZZA](https://www.google.com/maps/place/?q=place_id:ChIJ_QhvN-MpXDkREBark4LpiGA): Opp. Swagat Pelican, Palm Road, Nr. Sargasan Crossroad, Gandhinagar 382419.
+
+## Optional
+
+- [The Palm Group](https://www.thepalm.in/): Developer website; The Palm, Gandhinagar (completed).
+- [The Palm UNITY](https://unity.thepalm.in/): The Palm Group's 3 & 4 BHK homes and penthouses in Kudasan, Gandhinagar.
