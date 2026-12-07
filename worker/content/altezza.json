@@ -15,84 +15,192 @@
  "highlights": [],
  "gallery": [
   {
-   "src": "assets/img/altezza-sample-living.webp",
-   "thumb": "assets/img/altezza-sample-living-800.webp",
+   "src": "assets/img/altezza-sh-living-1.webp",
+   "thumb": "assets/img/altezza-sh-living-1-800.webp",
    "w": 1600,
    "h": 1067,
-   "alt": "Living room of the furnished sample home at Altezza",
-   "caption": "Living",
+   "alt": "Living room in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Living room",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-living-dining.webp",
-   "thumb": "assets/img/altezza-sample-living-dining-800.webp",
+   "src": "assets/img/altezza-sh-living-2.webp",
+   "thumb": "assets/img/altezza-sh-living-2-800.webp",
    "w": 1600,
    "h": 1067,
-   "alt": "Living and dining area of the sample 3 BHK home at Altezza",
-   "caption": "Living & dining",
+   "alt": "Living and dining in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Living and dining",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-dining.webp",
-   "thumb": "assets/img/altezza-sample-dining-800.webp",
+   "src": "assets/img/altezza-sh-living-3.webp",
+   "thumb": "assets/img/altezza-sh-living-3-800.webp",
    "w": 1600,
    "h": 1067,
-   "alt": "Dining area of the sample home at Altezza",
+   "alt": "Living room in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Living room",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-dining-1.webp",
+   "thumb": "assets/img/altezza-sh-dining-1-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Dining in the furnished sample home at The Palm ALTEZZA",
    "caption": "Dining",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-kitchen.webp",
-   "thumb": "assets/img/altezza-sample-kitchen-800.webp",
+   "src": "assets/img/altezza-sh-dining-2.webp",
+   "thumb": "assets/img/altezza-sh-dining-2-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Dining in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Dining",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-dining-3.webp",
+   "thumb": "assets/img/altezza-sh-dining-3-800.webp",
+   "w": 1067,
+   "h": 1600,
+   "alt": "Dining in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Dining",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-kitchen-1.webp",
+   "thumb": "assets/img/altezza-sh-kitchen-1-800.webp",
+   "w": 1600,
+   "h": 988,
+   "alt": "Kitchen and dining in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Kitchen and dining",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-kitchen-2.webp",
+   "thumb": "assets/img/altezza-sh-kitchen-2-800.webp",
    "w": 1600,
    "h": 1061,
-   "alt": "Kitchen of the sample home at Altezza",
+   "alt": "Kitchen in the furnished sample home at The Palm ALTEZZA",
    "caption": "Kitchen",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-master.webp",
-   "thumb": "assets/img/altezza-sample-master-800.webp",
+   "src": "assets/img/altezza-sh-kitchen-3.webp",
+   "thumb": "assets/img/altezza-sh-kitchen-3-800.webp",
    "w": 1600,
-   "h": 1057,
-   "alt": "Master bedroom of the sample home at Altezza",
-   "caption": "Master bedroom",
+   "h": 1067,
+   "alt": "Kitchen in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Kitchen",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-bedroom.webp",
-   "thumb": "assets/img/altezza-sample-bedroom-800.webp",
+   "src": "assets/img/altezza-sh-foyer-1.webp",
+   "thumb": "assets/img/altezza-sh-foyer-1-800.webp",
+   "w": 1600,
+   "h": 1105,
+   "alt": "Foyer in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Foyer",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-foyer-2.webp",
+   "thumb": "assets/img/altezza-sh-foyer-2-800.webp",
+   "w": 1137,
+   "h": 1600,
+   "alt": "Foyer in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Foyer",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-1.webp",
+   "thumb": "assets/img/altezza-sh-bed-1-800.webp",
    "w": 1600,
    "h": 1067,
-   "alt": "Bedroom of the sample home at Altezza",
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
    "caption": "Bedroom",
    "group": "home"
   },
   {
-   "src": "assets/img/altezza-sample-bath.webp",
-   "thumb": "assets/img/altezza-sample-bath-800.webp",
-   "w": 1067,
-   "h": 1600,
-   "alt": "Bathroom of the sample home at Altezza",
-   "caption": "Bathroom",
-   "group": "home"
-  },
-  {
-   "src": "assets/img/altezza-sample-balcony.webp",
-   "thumb": "assets/img/altezza-sample-balcony-800.webp",
-   "w": 1067,
-   "h": 1600,
-   "alt": "Balcony of the sample home at Altezza",
-   "caption": "Balcony",
-   "group": "home"
-  },
-  {
-   "src": "assets/img/altezza-sample-foyer.webp",
-   "thumb": "assets/img/altezza-sample-foyer-800.webp",
+   "src": "assets/img/altezza-sh-bed-2.webp",
+   "thumb": "assets/img/altezza-sh-bed-2-800.webp",
    "w": 1600,
-   "h": 1105,
-   "alt": "Entrance foyer of the sample home at Altezza",
-   "caption": "Foyer",
+   "h": 1067,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-3.webp",
+   "thumb": "assets/img/altezza-sh-bed-3-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-4.webp",
+   "thumb": "assets/img/altezza-sh-bed-4-800.webp",
+   "w": 1600,
+   "h": 1047,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-5.webp",
+   "thumb": "assets/img/altezza-sh-bed-5-800.webp",
+   "w": 1600,
+   "h": 1057,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-6.webp",
+   "thumb": "assets/img/altezza-sh-bed-6-800.webp",
+   "w": 1600,
+   "h": 1013,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-7.webp",
+   "thumb": "assets/img/altezza-sh-bed-7-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-bed-8.webp",
+   "thumb": "assets/img/altezza-sh-bed-8-800.webp",
+   "w": 1600,
+   "h": 1067,
+   "alt": "Bedroom in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Bedroom",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-wardrobe.webp",
+   "thumb": "assets/img/altezza-sh-wardrobe-800.webp",
+   "w": 1067,
+   "h": 1600,
+   "alt": "Walk-in wardrobe in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Walk-in wardrobe",
+   "group": "home"
+  },
+  {
+   "src": "assets/img/altezza-sh-balcony.webp",
+   "thumb": "assets/img/altezza-sh-balcony-800.webp",
+   "w": 1067,
+   "h": 1600,
+   "alt": "Balcony in the furnished sample home at The Palm ALTEZZA",
+   "caption": "Balcony",
    "group": "home"
   }
  ],
@@ -342,8 +450,7 @@
   {
    "group": "Sports & play",
    "items": [
-    "Badminton court",
-    "Volleyball court",
+    "Pickleball court",
     "Box cricket",
     "Children's play area"
    ]

@@ -224,8 +224,8 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 .altezza #gallery.sec { position: relative; }
 .altezza #project .gallery { display: flex; gap: clamp(13px, 2.2vw, 35px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 4px; scroll-padding-inline: var(--gutter); }
 .altezza #project .gallery::-webkit-scrollbar { display: none; }
-.altezza #project .gallery figure, .altezza #project .gallery figure:first-child { flex: 0 0 min(62vw, 900px); scroll-snap-align: start; grid-column: auto; grid-row: auto; aspect-ratio: auto; border-radius: 0; overflow: hidden; background: none; margin: 0; }
-.altezza #project .gallery img { aspect-ratio: 1.46; height: auto; background: #dce0d5; transition: transform .45s; }
+.altezza #project .gallery figure, .altezza #project .gallery figure:first-child { flex: 0 0 auto; scroll-snap-align: start; grid-column: auto; grid-row: auto; aspect-ratio: auto; border-radius: 0; overflow: hidden; background: none; margin: 0; }
+.altezza #project .gallery img { height: min(40vw, 560px); width: auto; aspect-ratio: auto; max-width: none; background: #dce0d5; transition: transform .45s; }
 .altezza #project .gallery figure:hover img { transform: scale(1.02); }
 .altezza #project .gallery figcaption { position: static; background: none; color: var(--muted); font-size: .9rem; padding: 9px 0 0; }
 .ax-slide-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .88rem; }
@@ -280,8 +280,7 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
   .altezza #overview, .altezza #amenities { grid-template-columns: 1fr; gap: 18px; }
   .altezza #overview .facts { grid-column: 1; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
   .altezza #amenities { gap: 0; }
-  .altezza #project .gallery figure, .altezza #project .gallery figure:first-child { flex-basis: 84vw; }
-  .altezza #project .gallery img { aspect-ratio: 1.35; }
+  .altezza #project .gallery img { height: 62vw; }
   .altezza #project .specs td { display: block; width: auto !important; padding: 0; border: 0; }
   .altezza #project .specs tr { display: block; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .altezza #project .specs tr:first-child { border-top: 1px solid var(--line); }
@@ -308,3 +307,16 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 /* plan legend numbers match the markers on the plans */
 .altezza #project .fp-rooms .rn { background: var(--green); color: #fff; border-radius: 999px; font-style: normal; }
 .altezza #project .fp-rooms tr.sub .rn { background: #6b7a68; }
+
+/* also by The Palm Group — image tiles */
+.altezza .ax-also h2 { display: none; }
+.ax-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(13px, 2.2vw, 35px); margin-top: 18px; }
+.ax-tile { position: relative; display: block; overflow: hidden; aspect-ratio: 1.46; color: #fff; text-decoration: none; background: #394236; }
+.ax-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+.ax-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(15,22,17,.78), rgba(15,22,17,.1) 55%, transparent); }
+.ax-tile:hover img { transform: scale(1.04); }
+.ax-tile-t { position: absolute; left: 22px; right: 70px; bottom: 20px; z-index: 1; display: grid; gap: 4px; }
+.ax-tile-t b { font: 400 clamp(26px, 3vw, 42px)/1 var(--serif); letter-spacing: -.04em; }
+.ax-tile-t small { font-size: .88rem; opacity: .85; }
+.ax-tile-go { position: absolute; right: 20px; bottom: 20px; z-index: 1; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.6); }
+@media (max-width: 720px) { .ax-tiles { grid-template-columns: 1fr; } }
