@@ -22,7 +22,7 @@ SUPER_ADMIN_PHONES = "7434006001"
 # Where the project page is hosted (used for salesperson share links)
 SITE_URL = "https://unity.thepalm.in/"
 # Comma-separated origins allowed to call this API (your GitHub Pages origin + local testing)
-ALLOWED_ORIGINS = "https://unity.thepalm.in,https://admin.thepalm.in,https://altezza.thepalm.in,https://experiencethepalm.github.io,http://localhost:8080"
+ALLOWED_ORIGINS = "https://unity.thepalm.in,https://admin.thepalm.in,https://altezza.thepalm.in,https://palm-unity.pages.dev,https://palm-altezza.pages.dev,https://palm-admin.pages.dev,https://experiencethepalm.github.io,http://localhost:8080"
 # dev | wati | whatsapp | msg91   — keep "dev" until the Wati OTP template is approved
 OTP_PROVIDER = "wati"
 WATI_TEMPLATE_NAME = "unity_otp"

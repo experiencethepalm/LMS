@@ -1,0 +1,48 @@
+name: Publish sites to Cloudflare Pages
+# unity.thepalm.in, altezza.thepalm.in and admin.thepalm.in on Cloudflare Pages (fast in India, long caching).
+# Projects are created on first run; the custom domains are attached here and go live once DNS points to *.pages.dev.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'site-altezza/**', 'tools-build-altezza.sh', '.github/workflows/cloudflare-pages.yml']
+  workflow_dispatch:
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build
+        run: |
+          mkdir -p dist
+          # unity.thepalm.in (the Unity page; /admin still works and hands over to admin.thepalm.in once set)
+          cp -r site dist/unity && rm -f dist/unity/CNAME
+          # altezza.thepalm.in
+          ./tools-build-altezza.sh dist/altezza live && rm -f dist/altezza/CNAME
+          # admin.thepalm.in
+          mkdir -p dist/admin/assets
+          cp -r site/admin/. dist/admin/
+          cp site/config.js site/styles.css site/_headers dist/admin/
+          cp -r site/assets/fonts dist/admin/assets/fonts
+          sed -i 's#"/admin/?source=app"#"/?source=app"#; s#"scope": "/admin/"#"scope": "/"#' dist/admin/manifest.webmanifest
+      - name: Deploy
+        run: |
+          deploy() {
+            npx --yes wrangler@3 pages project create "$1" --production-branch main >/dev/null 2>&1 || true
+            npx --yes wrangler@3 pages deploy "dist/$2" --project-name "$1" --branch main --commit-dirty=true
+            # attach the custom domain (no-op if already attached)
+            curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/$1/domains" \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$3\"}" | grep -o '"success":[a-z]*\|"message":"[^"]*"' | head -2 || true
+          }
+          deploy palm-unity unity unity.thepalm.in
+          deploy palm-altezza altezza altezza.thepalm.in
+          deploy palm-admin admin admin.thepalm.in
