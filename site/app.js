@@ -203,7 +203,7 @@
       try { history.replaceState(null, '', `${location.pathname}?r=${encodeURIComponent(shareId)}${location.hash}`); } catch {}
     }
     $('#gate').classList.add('hidden');
-    $('#about')?.classList.add('hidden'); // Overview carries the same passage once verified
+    if (!C.KEEP_ABOUT) $('#about')?.classList.add('hidden'); // Overview carries the same passage once verified
     $('#actionbar').classList.remove('hidden');
     if ($('#heroBadge')) $('#heroBadge').textContent = `✓ Verified${name ? ` · Welcome, ${name.split(' ')[0]}` : ''}`;
     $('#heroBadge')?.classList.add('ok');
