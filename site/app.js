@@ -324,7 +324,7 @@
       const nav = $('#secnav'), bar = $('#fpBar');
       if (!bar) return;
       const navH = nav && !nav.classList.contains('hidden') ? nav.offsetHeight : 0;
-      const tb = $('.topbar'); const tbH = tb && /sticky|fixed/.test(getComputedStyle(tb).position) ? tb.offsetHeight : 0;
+      const tb = $('.topbar, .d-mast'); const tbH = tb && /sticky|fixed/.test(getComputedStyle(tb).position) ? tb.offsetHeight : 0;
       document.documentElement.style.setProperty('--fp-top', (tbH + navH) + 'px');
       document.documentElement.style.setProperty('--fp-bar', bar.offsetHeight + 'px');
     };

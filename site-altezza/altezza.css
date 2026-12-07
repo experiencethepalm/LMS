@@ -5,7 +5,10 @@ body.altezza {
   --bg: var(--paper); --card: #fff; --sand: #9d773e; --sand-soft: #e8e8df; --radius: 0px; --sans: Arial, sans-serif;
   margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 Arial, sans-serif;
 }
-html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
+html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 80px; }
+html:has(body.altezza #project:not(.hidden)) { scroll-padding-top: 130px; }
+body.altezza { --mast: 80px; }
+.d-scope { display: contents; }
 .d-scope a { color: inherit; text-decoration: none; }
 .d-scope img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .d-scope h1, .d-scope h2, .d-scope p, .d-scope figure, .d-homes h2, .d-homes p { margin: 0; }
@@ -14,7 +17,7 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .d-scope a:focus-visible, .d-scope button:focus-visible { outline: 2px solid #9d773e; outline-offset: 5px; }
 .d-wrap { padding-inline: var(--gutter); }
 .d-small { font-size: .8rem; letter-spacing: .15em; text-transform: uppercase; font-weight: 600; }
-.d-mast { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; }
+.d-mast { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: var(--mast); position: sticky; top: 0; z-index: 40; background: rgba(245,243,237,.97); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(207,206,194,.7); }
 .d-brand { display: flex; align-items: center; gap: 14px; }
 .d-scope .d-brand img { width: auto; object-fit: contain; }
 .d-scope .d-brand .d-palm { height: 28px; }
@@ -23,6 +26,8 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .d-mast nav { display: flex; align-items: center; gap: clamp(14px, 3vw, 48px); font-size: .9rem; }
 .d-outline { border: 1px solid currentColor; padding: 12px 19px; display: inline-flex; justify-content: center; align-items: center; min-height: 46px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
 .d-mast a:not(.d-brand):hover { opacity: .65; }
+.d-share { gap: 8px; }
+.d-share:hover { background: var(--green); color: var(--paper); border-color: var(--green); }
 .d-hero { position: relative; isolation: isolate; min-height: min(680px, calc(100svh - 80px)); display: flex; align-items: flex-end; color: #fff; background: #394236; }
 .d-hero > img { position: absolute; inset: 0; z-index: -2; object-position: center 52%; }
 .d-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(15,22,17,.82), rgba(15,22,17,.29) 42%, transparent 76%); }
@@ -50,7 +55,7 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .d-photo button img { transition: transform .45s; -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
 .d-photo button:hover img { transform: scale(1.035); }
 .d-scope figcaption { font-size: .9rem; color: var(--muted); padding-top: 9px; }
-.d-story { --stage-top: 5svh; --stage-height: 88svh; display: grid; grid-template-columns: minmax(0, 2.55fr) minmax(230px, 1fr); gap: clamp(20px, 4vw, 66px); align-items: start; }
+.d-story { --stage-top: calc(var(--mast) + 2svh); --stage-height: calc(100svh - var(--mast) - 6svh); display: grid; grid-template-columns: minmax(0, 2.55fr) minmax(230px, 1fr); gap: clamp(20px, 4vw, 66px); align-items: start; }
 .d-story-intro { margin: 12px 0 28px !important; color: var(--muted); }
 .d-story-stage { position: sticky; top: var(--stage-top); height: var(--stage-height); display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--paper); z-index: 1; padding-bottom: 12px; }
 .d-story-frame { position: relative; isolation: isolate; overflow: hidden; background: var(--green); }
@@ -87,6 +92,9 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .altezza #project { max-width: 1200px; margin: 0 auto; }
 
 @media (max-width: 720px) {
+  body.altezza { --mast: 67px; }
+  html:has(body.altezza) { scroll-padding-top: 67px; }
+  html:has(body.altezza #project:not(.hidden)) { scroll-padding-top: 115px; }
   .d-mast { gap: 12px; min-height: 67px; }
   .d-mast nav { gap: 12px; }
   .d-mast .d-outline { padding: 7px 11px; min-height: 40px; }
@@ -102,9 +110,9 @@ html:has(body.altezza) { scroll-behavior: smooth; scroll-padding-top: 0; }
   .d-photos { grid-template-columns: 1fr; }
   .d-photo, .d-photo:nth-child(n) { grid-column: 1; }
   .d-photo button { aspect-ratio: 1.35; }
-  .d-story { --stage-top: 0px; --stage-height: 47svh; display: block; }
+  .d-story { --stage-top: var(--mast); --stage-height: 47svh; display: block; }
   .d-story-stage { padding-top: 8px; box-shadow: 0 8px 0 var(--paper); }
-  .d-story-step, .d-story-step:first-child, .d-story-step:last-child { min-height: 48svh; align-items: start; padding-top: 20px; scroll-margin-top: 47svh; }
+  .d-story-step, .d-story-step:first-child, .d-story-step:last-child { min-height: 48svh; align-items: start; padding-top: 20px; scroll-margin-top: calc(47svh + var(--mast)); }
   .d-story-step:last-child { min-height: 44svh; }
   .d-story-step p { max-width: none; }
   .d-scope .d-story-caption { padding-top: 4px; }
@@ -200,7 +208,7 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 
 /* ---------- after verification: same language as the public part (draft) ---------- */
 .altezza #project { max-width: none; margin: 0; padding-inline: var(--gutter); }
-.altezza #secnav { position: sticky; top: 0; margin: 0; padding: 10px var(--gutter); gap: clamp(4px, 1.5vw, 22px); background: rgba(245,243,237,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.altezza #secnav { position: sticky; top: var(--mast); z-index: 35; margin: 0; padding: 10px var(--gutter); gap: clamp(4px, 1.5vw, 22px); background: rgba(245,243,237,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
 .altezza #secnav a { border-radius: 0; font-size: .9rem; color: var(--muted); padding: 8px 4px; border: 0; border-bottom: 2px solid transparent; background: none; }
 .altezza #secnav a.on { color: var(--ink); border-bottom-color: var(--green); background: none; }
 .altezza #project .sec { padding: clamp(56px, 8vw, 120px) 0 clamp(40px, 6vw, 90px); border-bottom: 1px solid var(--line); }

@@ -9,7 +9,8 @@
     const sync = () => {
       queued = false;
       const mobile = matchMedia('(max-width: 720px)').matches;
-      const line = mobile ? stage.offsetHeight + (innerHeight - stage.offsetHeight) * 0.34 : innerHeight * 0.5;
+      const sb = stage.getBoundingClientRect().bottom;
+      const line = mobile ? sb + (innerHeight - sb) * 0.34 : innerHeight * 0.5;
       let cur = 0;
       steps.forEach((s, i) => { if (s.getBoundingClientRect().top <= line) cur = i; });
       if (cur === active) return;
