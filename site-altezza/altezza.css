@@ -26,8 +26,8 @@ body.altezza { --mast: 80px; }
 .d-mast nav { display: flex; align-items: center; gap: clamp(14px, 3vw, 48px); font-size: .9rem; }
 .d-outline { border: 1px solid currentColor; padding: 12px 19px; display: inline-flex; justify-content: center; align-items: center; min-height: 46px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
 .d-mast a:not(.d-brand):hover { opacity: .65; }
-.d-share { gap: 8px; }
-.d-share:hover { background: var(--green); color: var(--paper); border-color: var(--green); }
+.d-share { display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink); }
+.d-share:hover { opacity: .65; }
 .d-hero { position: relative; isolation: isolate; min-height: min(680px, calc(100svh - 80px)); display: flex; align-items: flex-end; color: #fff; background: #394236; }
 .d-hero > img { position: absolute; inset: 0; z-index: -2; object-position: center 52%; }
 .d-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(15,22,17,.82), rgba(15,22,17,.29) 42%, transparent 76%); }
