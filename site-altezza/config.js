@@ -3,7 +3,7 @@ window.UNITY_CONFIG = {
   API_BASE: 'https://palm-unity-api.withered-sun-cb14.workers.dev',
   PROJECT: 'altezza',
   PROJECT_NAME: 'The Palm ALTEZZA',
-  SHARE_TEXT: 'Have a look at The Palm ALTEZZA — ready-to-move 3 BHK homes and Sky Villas in Sargasan, Gandhinagar',
+  SHARE_TEXT: 'Have a look at The Palm ALTEZZA — ready possession 3 BHK Signature Homes and Sky Villas in Sargasan, Gandhinagar',
   ADMIN_URL: '',
   SALES_PHONE: '+917434006001',
   SALES_WHATSAPP: '917434006001',
