@@ -305,3 +305,6 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 /* once verified the intro is hidden; keep the gap above Gallery the same */
 .d-intro.hidden + .d-gallery { padding-top: clamp(56px, 9vw, 130px); }
 .altezza #project .fp-rooms td:last-child { white-space: nowrap; width: 1%; padding-left: 12px; }
+/* plan legend numbers match the markers on the plans */
+.altezza #project .fp-rooms .rn { background: var(--green); color: #fff; border-radius: 999px; font-style: normal; }
+.altezza #project .fp-rooms tr.sub .rn { background: #6b7a68; }

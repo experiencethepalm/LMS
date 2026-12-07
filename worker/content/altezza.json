@@ -106,75 +106,99 @@
    "name": "Signature",
    "config": "3 BHK",
    "parking": 2,
-   "image": "assets/img/altezza-3bhk-plan.png",
+   "image": "assets/img/altezza-3bhk-plan.png?v=2",
    "w": 2000,
-   "h": 1216,
+   "h": 1317,
    "alt": "3 BHK unit plan, The Palm ALTEZZA, Sargasan, Gandhinagar",
    "rooms": [
     {
-     "room": "Drawing",
-     "size": "17'8\" × 11'0\""
+     "n": "01",
+     "room": "Personal foyer",
+     "size": ""
     },
     {
-     "room": "Dining",
-     "size": "14'8\" × 9'0\""
-    },
-    {
-     "room": "Kitchen",
-     "size": "11'7\" × 9'4\""
-    },
-    {
-     "room": "Wash",
-     "size": "8'0\" × 5'0\""
-    },
-    {
-     "room": "Balcony",
-     "size": "8'0\" × 5'0\""
-    },
-    {
+     "n": "02",
      "room": "Vestibule",
      "size": "5'8\" × 4'5\""
     },
     {
+     "n": "03",
+     "room": "Drawing room",
+     "size": "17'8\" × 11'0\""
+    },
+    {
+     "n": "04",
+     "room": "Dining",
+     "size": "14'8\" × 9'0\""
+    },
+    {
+     "n": "05",
+     "room": "Balcony",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "n": "06",
+     "room": "Kitchen",
+     "size": "11'7\" × 9'4\""
+    },
+    {
+     "n": "07",
      "room": "Store",
      "size": "4'0\" × 2'5\""
     },
     {
+     "n": "08",
+     "room": "Wash area",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "n": "09",
+     "room": "Pooja space",
+     "size": ""
+    },
+    {
+     "n": "10",
      "room": "Master bedroom",
      "size": "14'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "10 A",
+     "room": "Attached toilet",
      "size": "7'7\" × 5'5\""
     },
     {
+     "n": "11",
      "room": "Bedroom 2",
      "size": "15'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "11 A",
+     "room": "Attached toilet",
      "size": "9'4\" × 5'5\""
     },
     {
+     "n": "12",
      "room": "Bedroom 3",
      "size": "11'0\" × 10'6\""
     },
     {
-     "room": "Toilet",
+     "n": "12 A",
+     "room": "Attached toilet",
      "size": "6'0\" × 4'0\""
     },
     {
-     "room": "Passage",
-     "size": "5'3\" wide"
+     "n": "13",
+     "room": "Walk-out balconies",
+     "size": ""
     }
    ],
    "planNote": "Walk-out balconies on three sides, a puja space, a personal foyer with its own lift, and a separate service entry.",
    "floorPlan": {
-    "image": "assets/img/altezza-cluster-plan.png",
-    "w": 2000,
-    "h": 675,
+    "image": "assets/img/altezza-cluster-plan.png?v=2",
+    "w": 2400,
+    "h": 791,
     "tab": "Floor plan",
-    "caption": "Two homes per floor, each with its own foyer and lift",
+    "caption": "Two homes per floor (A201, A202), each with its own foyer and lift",
     "alt": "Typical floor cluster plan of The Palm ALTEZZA with two homes per floor"
    }
   },
@@ -183,78 +207,113 @@
    "name": "Sky Villa",
    "config": "4 BHK Sky Villa",
    "parking": 2,
-   "image": "assets/img/altezza-skyvilla-lower-plan.png",
+   "image": "assets/img/altezza-skyvilla-lower-plan.png?v=2",
    "w": 2000,
-   "h": 1179,
+   "h": 1318,
    "tab": "Lower level",
    "alt": "Sky Villa duplex lower level plan, The Palm ALTEZZA, Gandhinagar",
    "rooms": [
     {
+     "n": "01",
+     "room": "Personal foyer",
+     "size": ""
+    },
+    {
+     "n": "02",
      "room": "Living + dining (21 ft high)",
      "size": "31'5\" × 19'8\""
     },
     {
+     "n": "03",
      "room": "Kitchen",
      "size": "11'7\" × 9'9\""
     },
     {
-     "room": "Wash",
-     "size": "8'0\" × 5'0\""
-    },
-    {
-     "room": "Powder room",
-     "size": "4'3\" × 4'0\""
-    },
-    {
+     "n": "04",
      "room": "Store",
      "size": "4'0\" × 2'5\""
     },
     {
+     "n": "05",
+     "room": "Powder room",
+     "size": "4'3\" × 4'0\""
+    },
+    {
+     "n": "06",
+     "room": "Wash area",
+     "size": "8'0\" × 5'0\""
+    },
+    {
+     "n": "07",
+     "room": "Pooja space",
+     "size": ""
+    },
+    {
+     "n": "08",
      "room": "Master bedroom (lower)",
      "size": "14'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "08 A",
+     "room": "Attached toilet",
      "size": "7'7\" × 5'5\""
     },
     {
-     "room": "Bedroom (lower)",
+     "n": "09",
+     "room": "Bedroom 2 (lower)",
      "size": "15'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "09 A",
+     "room": "Attached toilet",
      "size": "9'4\" × 5'5\""
     },
     {
+     "n": "10",
+     "room": "Walk-out balconies (lower)",
+     "size": ""
+    },
+    {
+     "n": "11",
      "room": "Corridor bridge (upper)",
      "size": "33'10\" × 4'10\""
     },
     {
+     "n": "12",
      "room": "Terrace (upper)",
      "size": "20'0\" × 9'5\""
     },
     {
-     "room": "Master bedroom (upper)",
+     "n": "13",
+     "room": "Bedroom 3 (upper)",
      "size": "14'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "13 A",
+     "room": "Attached toilet",
      "size": "7'7\" × 5'5\""
     },
     {
-     "room": "Bedroom (upper)",
+     "n": "14",
+     "room": "Bedroom 4 (upper)",
      "size": "15'0\" × 11'0\""
     },
     {
-     "room": "Toilet",
+     "n": "14 A",
+     "room": "Attached toilet",
      "size": "9'4\" × 5'5\""
+    },
+    {
+     "n": "15",
+     "room": "Walk-out balconies (upper)",
+     "size": ""
     }
    ],
    "planNote": "A duplex with a 21-ft double-height living and dining hall, a corridor bridge above it and a private terrace.",
    "floorPlan": {
-    "image": "assets/img/altezza-skyvilla-upper-plan.png",
+    "image": "assets/img/altezza-skyvilla-upper-plan.png?v=2",
     "w": 2000,
-    "h": 1167,
+    "h": 1319,
     "tab": "Upper level",
     "caption": "Upper level · bridge over the double-height hall and a private terrace",
     "alt": "Sky Villa duplex upper level plan, The Palm ALTEZZA, Gandhinagar"
