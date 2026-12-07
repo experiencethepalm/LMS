@@ -214,7 +214,7 @@
    "name": "Signature",
    "config": "3 BHK",
    "parking": 2,
-   "image": "assets/img/altezza-3bhk-plan.png?v=2",
+   "image": "assets/img/altezza-3bhk-plan.png?v=3",
    "w": 2000,
    "h": 1317,
    "alt": "3 BHK unit plan, The Palm ALTEZZA, Sargasan, Gandhinagar",
@@ -302,7 +302,7 @@
    ],
    "planNote": "Walk-out balconies on three sides, a puja space, a personal foyer with its own lift, and a separate service entry.",
    "floorPlan": {
-    "image": "assets/img/altezza-cluster-plan.png?v=2",
+    "image": "assets/img/altezza-cluster-plan.png?v=3",
     "w": 2400,
     "h": 791,
     "tab": "Floor plan",
