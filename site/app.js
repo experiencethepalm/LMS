@@ -203,7 +203,8 @@
     const plansByConfig = [...new Set(c.floorplans.map((f) => f.config))];
     const yt = c.walkthrough?.youtubeId;
 
-    $('#secnav').innerHTML = SECTIONS.map(([id, label]) => `<a href="#${id}" data-nav="${id}">${id === 'gallery' && c.galleryNav ? esc(c.galleryNav) : id === 'story' && c.storyNav ? esc(c.storyNav) : label}</a>`).join('');
+    const showSpecs = c.showSpecifications !== false && c.specifications?.length;
+    $('#secnav').innerHTML = SECTIONS.filter(([id]) => id !== 'specifications' || showSpecs).map(([id, label]) => `<a href="#${id}" data-nav="${id}">${id === 'gallery' && c.galleryNav ? esc(c.galleryNav) : id === 'story' && c.storyNav ? esc(c.storyNav) : label}</a>`).join('');
     $('#secnav').classList.remove('hidden');
     $('#project').innerHTML = `
 
@@ -238,10 +239,10 @@
         ${c.amenities.map((g) => `<div class="amen-group"><p class="eyebrow">${esc(g.group)}</p><div class="amen">${g.items.map((a) => `<div class="amen-item"><span class="amen-ic">${amenityIcon(a)}</span><span class="amen-t">${esc(a)}</span></div>`).join('')}</div></div>`).join('')}
       </div>
 
-      <div class="sec" id="specifications" data-track="specifications">
+      ${showSpecs ? `<div class="sec" id="specifications" data-track="specifications">
         <h2>Specifications</h2>
         <table class="specs">${c.specifications.map((s) => `<tr><td>${esc(s.item)}</td><td>${Array.isArray(s.detail) ? `<ul class="spec-list">${s.detail.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : val(s.detail, 'Details coming soon')}</td></tr>`).join('')}</table>
-      </div>
+      </div>` : ''}
 
       <div class="sec" id="location" data-track="location">
         <h2>Location</h2>

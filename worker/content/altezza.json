@@ -1331,5 +1331,6 @@
  "galleryTitle": "The sample home",
  "galleryNav": "Sample home",
  "galleryIntro": "The furnished sample home at ALTEZZA, as it stands on site.",
- "storyNav": "Gallery"
+ "storyNav": "Gallery",
+ "showSpecifications": false
 }
