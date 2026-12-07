@@ -28,7 +28,7 @@ jobs:
       - name: Build altezza.thepalm.in
         # The new page goes live once site-altezza/.live exists; until then the holding page is published.
         run: |
-          if [ -f site-altezza/.live ]; then ./tools-build-altezza.sh dist/altezza live; rm -f dist/altezza/.live; else mkdir -p dist/altezza && cp -r site-altezza-holding/. dist/altezza/; ./tools-build-altezza.sh dist/altezza/preview preview; rm -f dist/altezza/preview/CNAME dist/altezza/preview/.live; sed -i 's#<head>#<head>\n  <meta name="robots" content="noindex, nofollow" />#' dist/altezza/preview/index.html; fi
+          if [ -f site-altezza/.live ]; then ./tools-build-altezza.sh dist/altezza live; rm -f dist/altezza/.live; else mkdir -p dist/altezza && cp -r site-altezza-holding/. dist/altezza/; ./tools-build-altezza.sh dist/altezza/preview preview; rm -f dist/altezza/preview/CNAME dist/altezza/preview/.live; sed -i 's#<head>#<head>\n  <meta name="robots" content="noindex, nofollow" />#' dist/altezza/preview/index.html; sed -i -e 's#https://altezza.thepalm.in/assets/#https://altezza.thepalm.in/preview/assets/#g' -e 's#content="https://altezza.thepalm.in/"#content="https://altezza.thepalm.in/preview/"#g' dist/altezza/preview/index.html; fi
           touch dist/altezza/.nojekyll
       - name: Push to the Pages repositories
         run: |
