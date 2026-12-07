@@ -299,7 +299,7 @@ async function leadDetail(env, me, id) {
       elements: acts.filter((a) => a.type !== 'session_start' && a.type !== 'project_open').map((a) => ({ type: a.type, target: a.target, n: a.n })).sort((a, b) => b.n - a.n),
     };
   }).sort((a, b) => (b.last_at || 0) - (a.last_at || 0));
-  const chats = (await env.DB.prepare('SELECT role, content, ts FROM chats WHERE lead_id=? ORDER BY ts, id').bind(id).all()).results;
+  const chats = (await env.DB.prepare("SELECT role, content, ts, COALESCE(project,'unity') AS project FROM chats WHERE lead_id=? ORDER BY ts, id").bind(id).all()).results;
   const requests = (await env.DB.prepare('SELECT * FROM requests WHERE lead_id=? ORDER BY created_at DESC').bind(id).all()).results;
   const referrer = lead.referred_by ? await env.DB.prepare('SELECT id, name FROM leads WHERE id=?').bind(lead.referred_by).first() : null;
   const referees = (await env.DB.prepare('SELECT id, name, status, created_at FROM leads WHERE referred_by=? ORDER BY created_at').bind(id).all()).results;
@@ -335,23 +335,24 @@ async function leadDetail(env, me, id) {
   if (lead.cold_at) s.priority = 'P5';
   if (lead.followed_up_by) lead.followed_up_name = (await env.DB.prepare('SELECT name FROM salespeople WHERE code=?').bind(lead.followed_up_by).first())?.name || lead.followed_up_by;
   lead.needs_followup = needsFollowUp(lead);
-  return json({ lead, ...s, projectActivity, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests) });
+  return json({ lead, ...s, projectActivity, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests, projectActivity[0]?.project || 'unity') });
 }
 
-function openingLine(lead, s, chats, requests) {
+function openingLine(lead, s, chats, requests, project = 'unity') {
+  const PN = PROJECTS[project]?.name || 'The Palm Unity', SHORT = project === 'altezza' ? 'ALTEZZA' : 'Unity';
   const first = lead.name.split(' ')[0];
   const topSection = Object.entries(s.dwell).sort((a, b) => b[1] - a[1])[0]?.[0];
   const PLACE = { gift: 'GIFT City', airport: 'the airport', infocity: 'Infocity', mahatma: 'Mahatma Mandir', railway: 'the railway station', vaishnodevi: 'SG Highway', metro: 'the metro' };
   const checked = [...new Set(s.places || [])].map((id) => PLACE[id]).filter(Boolean);
   const lastQ = [...chats].reverse().find((c) => c.role === 'user')?.content;
-  if (lead.referrals > 0) return `Hi ${first}, this is from The Palm Unity — thank you for sharing Unity with your family and friends! Would you like to plan a site visit together with them?`;
-  if (requests.some((r) => r.kind === 'site_visit')) return `Hi ${first}, this is from The Palm Unity — calling to confirm your site visit. Which day suits you best?`;
-  if (lastQ) return `Hi ${first}, this is from The Palm Unity. I saw you asked "${lastQ.slice(0, 80)}" — happy to take you through that properly.`;
-  if (checked.length) return `Hi ${first}, this is from The Palm Unity. I noticed you checked the commute to ${checked.slice(0, 2).join(' and ')} — Unity is well placed for that. Would a quick site visit this week help?`;
-  if (topSection === 'floorplans') return `Hi ${first}, this is from The Palm Unity. You were looking at our floor plans — shall I share the layouts that are still available on your preferred floor?`;
-  if (topSection === 'payment') return `Hi ${first}, this is from The Palm Unity. You were checking the payment plan — I can share the full cost sheet for the home you liked.`;
-  if (topSection === 'location') return `Hi ${first}, this is from The Palm Unity. You were exploring the location — would a quick site visit this week help?`;
-  return `Hi ${first}, this is from The Palm Unity. Thanks for checking out the project — what kind of home are you looking for?`;
+  if (lead.referrals > 0) return `Hi ${first}, this is from ${PN} — thank you for sharing ${SHORT} with your family and friends! Would you like to plan a site visit together with them?`;
+  if (requests.some((r) => r.kind === 'site_visit')) return `Hi ${first}, this is from ${PN} — calling to confirm your site visit. Which day suits you best?`;
+  if (lastQ) return `Hi ${first}, this is from ${PN}. I saw you asked "${lastQ.slice(0, 80)}" — happy to take you through that properly.`;
+  if (checked.length) return `Hi ${first}, this is from ${PN}. I noticed you checked the commute to ${checked.slice(0, 2).join(' and ')} — ${SHORT} is well placed for that. Would a quick site visit this week help?`;
+  if (topSection === 'floorplans') return `Hi ${first}, this is from ${PN}. You were looking at our floor plans — shall I share the layouts that are still available on your preferred floor?`;
+  if (topSection === 'payment') return `Hi ${first}, this is from ${PN}. You were checking the payment plan — I can share the full cost sheet for the home you liked.`;
+  if (topSection === 'location') return `Hi ${first}, this is from ${PN}. You were exploring the location — would a quick site visit this week help?`;
+  return `Hi ${first}, this is from ${PN}. Thanks for checking out the project — what kind of home are you looking for?`;
 }
 
 // Website inquiries wait in "Follow-up overdue" until someone marks a follow-up;

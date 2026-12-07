@@ -7,6 +7,8 @@ rm -rf "$OUT"; mkdir -p "$OUT/assets"
 cp site/app.js site/map.js site/styles.css site/privacy.html "$OUT/"
 cp -r site/assets/fonts "$OUT/assets/fonts"
 cp -r site-altezza/. "$OUT/"
+sed -i -e 's/· The Palm Unity/· The Palm ALTEZZA/' -e 's#THE PALM <b>UNITY</b>#THE PALM <b>ALTEZZA</b>#' "$OUT/privacy.html"
+rm -f "$OUT/.live"
 if [ "$MODE" = "preview" ]; then
   sed -i "s#  PROJECT: 'altezza',#  PROJECT: 'altezza',\n  PREVIEW: true,#" "$OUT/config.js"
   { echo "window.PREVIEW_CONTENT = "; cat worker/content/altezza.json; echo ";"; } > "$OUT/preview-content.js"

@@ -556,7 +556,7 @@
       </div>` : ''}
       <div class="box"><h4>Why this score</h4>${d.parts.map((p) => `<div class="tl"><span>${esc(p.label)}</span><span>${p.pts > 0 ? '+' : ''}${p.pts}</span></div>`).join('') || '<p class="small">Only verified so far.</p>'}</div>
       <div class="box"><h4>Time spent, by project</h4>${projectBlocks(d.projectActivity)}</div>
-      ${d.chats.length ? `<div class="box"><h4>Questions to the assistant</h4><div class="chatbox">${d.chats.map((c) => `<div class="msg ${c.role}">${esc(c.content)}</div>`).join('')}</div></div>` : ''}
+      ${d.chats.length ? `<div class="box"><h4>Questions to the assistant</h4><div class="chatbox">${d.chats.map((c) => `<div class="msg ${c.role}">${c.role === 'user' && new Set(d.chats.map((x) => x.project)).size > 1 ? `<i class="tl-proj">${esc(projectLabel(c.project))}</i> ` : ''}${esc(c.content)}</div>`).join('')}</div></div>` : ''}
       <div class="box"><h4>Journey</h4>${d.timeline.slice(0, 80).map((e) => `<div class="tl ${e.type === 'staff' ? 'staff' : ''}"><span>${e.project && (d.projectActivity || []).length > 1 ? `<i class="tl-proj">${esc(projectLabel(e.project))}</i> ` : ''}${esc(tlLabel(e))}</span><span>${when(e.ts)}</span></div>`).join('')}</div>
       ${isSuper() ? `<div class="box danger"><h4>Delete client</h4><p class="small" style="margin:0 0 10px">Removes ${esc(l.name)} and their journey, questions, requests and follow-ups. This can't be undone.</p>
         <div id="delBox"><button class="btn danger sm" id="delLead">Delete this client</button></div></div>` : ''}`);

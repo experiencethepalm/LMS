@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS chats (
   lead_id     INTEGER NOT NULL,
   role        TEXT NOT NULL,             -- user | assistant
   content     TEXT NOT NULL,
-  ts          INTEGER NOT NULL
+  ts          INTEGER NOT NULL,
+  project     TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_chats_lead ON chats(lead_id, ts);
 

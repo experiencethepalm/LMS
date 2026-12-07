@@ -269,7 +269,8 @@ async function chat(request, env) {
   const today = await env.DB.prepare("SELECT COUNT(*) n FROM chats WHERE lead_id=? AND role='user' AND ts>?").bind(lead.id, now() - 86400).first();
   if (today.n >= 40) return json({ reply: "You've asked a lot today — our sales team can take it from here. Tap Request callback and we'll call you." });
 
-  const past = await env.DB.prepare('SELECT role, content FROM chats WHERE lead_id=? ORDER BY ts DESC, id DESC LIMIT 10').bind(lead.id).all();
+  const project = projectOf(request);
+  const past = await env.DB.prepare("SELECT role, content FROM chats WHERE lead_id=? AND COALESCE(project,'unity')=? ORDER BY ts DESC, id DESC LIMIT 10").bind(lead.id, project).all();
   const history = past.results.reverse().map((r) => ({ role: r.role, content: r.content }));
   history.push({ role: 'user', content: question });
   while (history.length && history[0].role !== 'user') history.shift();
@@ -279,7 +280,7 @@ async function chat(request, env) {
     reply = 'The assistant is not configured yet. Please tap Request callback and our team will answer.';
   } else {
     try {
-      ({ reply, gap } = await askAssistant(env, history));
+      ({ reply, gap } = await askAssistant(env, history, project));
     } catch (e) {
       console.error(e);
       reply = "Sorry, I couldn't answer just now. Please try again, or tap Request callback.";
@@ -287,10 +288,10 @@ async function chat(request, env) {
   }
   const t = now();
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts) VALUES (?,?,?,?)').bind(lead.id, 'user', question, t),
-    env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts) VALUES (?,?,?,?)').bind(lead.id, 'assistant', reply, t),
+    env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts, project) VALUES (?,?,?,?,?)').bind(lead.id, 'user', question, t, project),
+    env.DB.prepare('INSERT INTO chats (lead_id, role, content, ts, project) VALUES (?,?,?,?,?)').bind(lead.id, 'assistant', reply, t, project),
   ]);
-  if (gap) await env.DB.prepare('INSERT INTO ai_gaps (lead_id, question, reply, created_at) VALUES (?,?,?,?)').bind(lead.id, question, reply, t).run().catch(() => {});
+  if (gap) await env.DB.prepare('INSERT INTO ai_gaps (lead_id, question, reply, created_at, project) VALUES (?,?,?,?,?)').bind(lead.id, question, reply, t, project).run().catch(() => {});
   return json({ reply });
 }
 

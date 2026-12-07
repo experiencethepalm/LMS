@@ -1,3 +1,4 @@
+import { PROJECTS } from './projects.js';
 import { apiLog, maskKey } from './apilog.js';
 // CRM integration: the CRM pushes leads in, gets back a personal project-page link,
 // and can look up that link again later. Leads keep the CRM's own lead ID (crm_id). No engagement data goes back to the CRM.
@@ -238,6 +239,13 @@ export async function pushLead(env, leadId, force = false, again = false) {
   if (!l.verified_at && !l.added_by) return { ok: false, skipped: 'Not verified yet' };
   if (l.crm_push_status === 'sent' && !force) return { ok: true, skipped: 'Already sent' };
 
+  // Which project's page the client first came through decides the CRM project
+  const lp = await env.DB.prepare('SELECT project FROM lead_projects WHERE lead_id=? ORDER BY first_at LIMIT 1').bind(leadId).first().catch(() => null);
+  const proj = lp?.project || 'unity';
+  const per = proj === 'unity' ? null : (await env.DB.prepare("SELECT key, value FROM settings WHERE key IN (?, ?)").bind(`push_project_${proj}`, `push_sub_source_${proj}`).all()).results.reduce((m, r) => ((m[r.key] = r.value), m), {});
+  const projectName = proj === 'unity' ? s.project : per[`push_project_${proj}`] || PROJECTS[proj]?.crmName || s.project;
+  const subSource = proj === 'unity' ? s.subSource : per[`push_sub_source_${proj}`] || `${PROJECTS[proj]?.crmName || proj} Website`;
+  const host = (PROJECTS[proj]?.site || 'https://unity.thepalm.in/').replace(/^https:\/\/|\/$/g, '');
   const [srcName, srcCampaign] = String(l.source || '').split('/');
   const via = l.src_role === 'channel_partner' ? `Channel partner: ${l.src_name}${l.src_company ? ` (${l.src_company})` : ''}`
     : l.ref_name ? `Shared by client: ${l.ref_name}`
@@ -249,10 +257,10 @@ export async function pushLead(env, leadId, force = false, again = false) {
     email_address: l.email || '',
     contact_no: l.phone,
     country_code: '91',
-    project_name: s.project,
-    sub_source: s.subSource,
-    remarks: [l.verified_at ? `Verified on WhatsApp at unity.thepalm.in` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by || l.src_role === 'channel_partner' ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
-    utm_source: l.gclid ? 'Google Ads' : l.src_role === 'channel_partner' ? l.src_name : srcName || 'unity.thepalm.in',
+    project_name: projectName,
+    sub_source: subSource,
+    remarks: [l.verified_at ? `Verified on WhatsApp at ${host}` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by || l.src_role === 'channel_partner' ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
+    utm_source: l.gclid ? 'Google Ads' : l.src_role === 'channel_partner' ? l.src_name : srcName || host,
     utm_campaign: srcCampaign || '',
     utm_gclid: l.gclid || '',
   });
