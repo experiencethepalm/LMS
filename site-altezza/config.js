@@ -1,6 +1,7 @@
 // The Palm ALTEZZA — site settings
 window.UNITY_CONFIG = {
   API_BASE: 'https://palm-unity-api.withered-sun-cb14.workers.dev',
+  SSO_FROM: ['https://unity.thepalm.in/sso.html'],
   PROJECT: 'altezza',
   PROJECT_NAME: 'The Palm ALTEZZA',
   KEEP_ABOUT: true,

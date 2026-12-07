@@ -157,6 +157,25 @@
   $('#changeNumber').onclick = (e) => { e.preventDefault(); $('#stepCode').classList.add('hidden'); $('#stepDetails').classList.remove('hidden'); $('#devNote').classList.add('hidden'); };
   $('#resend').onclick = (e) => { e.preventDefault(); $('#stepCode').classList.add('hidden'); $('#stepDetails').classList.remove('hidden'); $('#detailsForm').requestSubmit(); };
 
+  // Verified on another The Palm project page in this browser? Ask that page (same site, thepalm.in) for the sign-in.
+  if (!token && SHARED && C.SSO_FROM?.length) {
+    const tried = new Set();
+    const onMsg = (e) => {
+      if (!C.SSO_FROM.some((u) => new URL(u).origin === e.origin) || e.data?.palm !== 'token' || !e.data.token || token) return;
+      token = e.data.token;
+      api('/api/me').then((r) => { store.set('unity_token', token); shared.set(token); unlock(r.content, r.name, r.shareId); })
+        .catch(() => { token = null; });
+    };
+    addEventListener('message', onMsg);
+    C.SSO_FROM.forEach((u) => {
+      if (tried.has(u)) return; tried.add(u);
+      const f = document.createElement('iframe');
+      f.src = u; f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      f.onload = () => { try { f.contentWindow.postMessage({ palm: 'token?' }, new URL(u).origin); } catch {} setTimeout(() => f.remove(), 4000); };
+      document.body.appendChild(f);
+    });
+  }
+
   // Returning visitor
   if (token) {
     api(`/api/me${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)

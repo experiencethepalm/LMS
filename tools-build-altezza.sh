@@ -4,7 +4,7 @@
 set -euo pipefail
 OUT="$1"; MODE="${2:-live}"
 rm -rf "$OUT"; mkdir -p "$OUT/assets"
-cp site/app.js site/map.js site/styles.css site/privacy.html "$OUT/"
+cp site/app.js site/map.js site/styles.css site/privacy.html site/sso.html "$OUT/"
 cp -r site/assets/fonts "$OUT/assets/fonts"
 cp -r site-altezza/. "$OUT/"
 sed -i -e 's/· The Palm Unity/· The Palm ALTEZZA/' -e 's#THE PALM <b>UNITY</b>#THE PALM <b>ALTEZZA</b>#' "$OUT/privacy.html"

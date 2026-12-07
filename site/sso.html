@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<title>The Palm sign-in bridge</title>
+<script>
+  // Lets other The Palm project pages (*.thepalm.in) reuse a WhatsApp verification done on this page.
+  addEventListener('message', (e) => {
+    if (!/^https:\/\/(unity|altezza|admin)\.thepalm\.in$/.test(e.origin) || !e.data || e.data.palm !== 'token?') return;
+    let t = null;
+    try { t = localStorage.getItem('unity_token'); } catch {}
+    e.source.postMessage({ palm: 'token', token: t }, e.origin);
+  });
+</script>
