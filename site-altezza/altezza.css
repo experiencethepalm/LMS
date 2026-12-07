@@ -329,3 +329,4 @@ body:has(.ax-viewer[open]) { overflow: hidden; }
 .ax-tile-t small { font-size: .88rem; opacity: .85; }
 .ax-tile-go { position: absolute; right: 20px; bottom: 20px; z-index: 1; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.6); }
 @media (max-width: 720px) { .ax-tiles { grid-template-columns: 1fr; } }
+.altezza .foot, .altezza .foot .small, .altezza .foot a { color: rgba(245,243,237,.72); }
