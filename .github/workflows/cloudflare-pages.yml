@@ -41,7 +41,10 @@ jobs:
             # attach the custom domain (no-op if already attached)
             curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/$1/domains" \
               -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
-              --data "{\"name\":\"$3\"}" | grep -o '"success":[a-z]*\|"message":"[^"]*"' | head -2 || true
+              --data "{\"name\":\"$3\"}" -o /dev/null || true
+            # show the domain status (pending until DNS points to $1.pages.dev)
+            curl -s "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/$1/domains" \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" | python3 -c "import json,sys; d=json.load(sys.stdin); print('DOMAINS', d.get('success'), [(x.get('name'), x.get('status'), (x.get('validation_data') or {}).get('status'), (x.get('verification_data') or {}).get('status')) for x in (d.get('result') or [])], [e.get('message') for e in d.get('errors') or []])" || true
           }
           deploy palm-unity unity unity.thepalm.in
           deploy palm-altezza altezza altezza.thepalm.in
