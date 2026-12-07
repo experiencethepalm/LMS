@@ -468,13 +468,40 @@
     $$('#leadRows tr.row').forEach((tr) => (tr.onclick = () => openLead(tr.dataset.id)));
   }
 
+  // Per-project time and the parts of the page the client used (one WhatsApp verification covers all projects)
+  const dur = (v) => (v >= 3600 ? `${Math.floor(v / 3600)} h ${Math.round((v % 3600) / 60)} min` : v >= 60 ? `${Math.round(v / 60)} min` : `${v} s`);
+  const secName = (pid, k) => (pid === 'altezza' && k === 'gallery' ? 'Sample home' : pid === 'altezza' && k === 'story' ? 'Photo story' : SECTION_NAMES[k] || k);
+  const elementLabel = (e) => {
+    const t = e.target || '';
+    if (e.type === 'floorplan_open') return `Floor plan · ${t}`;
+    if (e.type === 'gallery_open') return 'Photo opened full screen';
+    if (e.type === 'map') return t.startsWith('place:') ? `Commute checked · ${t.slice(6)}` : `Nearby on map · ${t.replace(/^cat:/, '')}`;
+    if (e.type === 'walkthrough_play') return 'Walkthrough film played';
+    if (e.type === 'brochure_open') return 'Brochure opened';
+    if (e.type === 'cta') return `Tapped · ${t}`;
+    return `${e.type} ${t}`;
+  };
+  function projectBlocks(list) {
+    if (!list || !list.length) return '<p class="small">No browsing recorded yet.</p>';
+    const grand = Math.max(1, ...list.map((p) => p.total));
+    return list.map((p) => {
+      const max = Math.max(1, ...p.sections.map(([, v]) => v));
+      return `<div class="proj-act">
+        <div class="proj-head"><b>${esc(p.name)}</b><span class="bar"><i style="width:${(p.total / grand) * 100}%"></i></span><span>${p.total ? dur(p.total) : '—'}</span></div>
+        <p class="small proj-meta">${p.visits ? `${p.visits} visit${p.visits > 1 ? 's' : ''}` : ''}${p.first_at ? `${p.visits ? ' · ' : ''}first ${when(p.first_at)}` : ''}${p.last_at ? ` · last ${when(p.last_at)}` : ''}</p>
+        ${p.sections.map(([k, v]) => `<div class="dwell-row"><span>${esc(secName(p.project, k))}</span><span class="bar"><i style="width:${(v / max) * 100}%"></i></span><span>${dur(v)}</span></div>`).join('')}
+        ${p.elements.length ? `<div class="proj-els">${p.elements.slice(0, 12).map((e) => `<span class="tag">${esc(elementLabel(e))}${e.n > 1 ? ` ×${e.n}` : ''}</span>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
   async function openLead(id) {
     const d = await api(`/api/admin/leads/${id}`);
     const l = d.lead;
     const maxDwell = Math.max(1, ...Object.values(d.dwell));
     const tlLabel = (e) => ({
       arrived_via: `Received the link from ${e.target}`, share_open: 'Someone opened the link they shared (not verified yet)', share_open_verified: `${e.target} opened the link they shared`,
-      referral_verified: `${e.target} verified via their link`, session_start: 'Opened the page', floorplan_open: `Opened floor plan: ${e.target}`, brochure_open: 'Opened the brochure',
+      referral_verified: `${e.target} verified via their link`, session_start: 'Opened the page', project_open: `Opened ${projectLabel(e.target)} for the first time (already verified)`, floorplan_open: `Opened floor plan: ${e.target}`, brochure_open: 'Opened the brochure',
       gallery_open: 'Viewed a photo', walkthrough_play: 'Played the walkthrough', cta: e.target === 'share' ? 'Tapped Share' : `Tapped ${e.target}`,
       crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, reactivated: 'Active again — moved out of cold', wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
     }[e.type] || e.type);
@@ -528,9 +555,9 @@
         ${d.network.referees.map((r) => `<div class="tl"><span><a class="lnk" data-lead="${r.id}">${esc(r.name)}</a> verified</span><span>${STATUSES[r.status] || r.status} · ${when(r.created_at)}</span></div>`).join('')}
       </div>` : ''}
       <div class="box"><h4>Why this score</h4>${d.parts.map((p) => `<div class="tl"><span>${esc(p.label)}</span><span>${p.pts > 0 ? '+' : ''}${p.pts}</span></div>`).join('') || '<p class="small">Only verified so far.</p>'}</div>
-      <div class="box"><h4>Time spent by section</h4>${Object.entries(d.dwell).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="dwell-row"><span>${SECTION_NAMES[k] || esc(k)}</span><span class="bar"><i style="width:${(v / maxDwell) * 100}%"></i></span><span>${v >= 60 ? Math.round(v / 60) + ' min' : v + ' s'}</span></div>`).join('') || '<p class="small">No browsing recorded yet.</p>'}</div>
+      <div class="box"><h4>Time spent, by project</h4>${projectBlocks(d.projectActivity)}</div>
       ${d.chats.length ? `<div class="box"><h4>Questions to the assistant</h4><div class="chatbox">${d.chats.map((c) => `<div class="msg ${c.role}">${esc(c.content)}</div>`).join('')}</div></div>` : ''}
-      <div class="box"><h4>Journey</h4>${d.timeline.slice(0, 80).map((e) => `<div class="tl ${e.type === 'staff' ? 'staff' : ''}"><span>${esc(tlLabel(e))}</span><span>${when(e.ts)}</span></div>`).join('')}</div>
+      <div class="box"><h4>Journey</h4>${d.timeline.slice(0, 80).map((e) => `<div class="tl ${e.type === 'staff' ? 'staff' : ''}"><span>${e.project && (d.projectActivity || []).length > 1 ? `<i class="tl-proj">${esc(projectLabel(e.project))}</i> ` : ''}${esc(tlLabel(e))}</span><span>${when(e.ts)}</span></div>`).join('')}</div>
       ${isSuper() ? `<div class="box danger"><h4>Delete client</h4><p class="small" style="margin:0 0 10px">Removes ${esc(l.name)} and their journey, questions, requests and follow-ups. This can't be undone.</p>
         <div id="delBox"><button class="btn danger sm" id="delLead">Delete this client</button></div></div>` : ''}`);
     const reopen = () => openLead(id);

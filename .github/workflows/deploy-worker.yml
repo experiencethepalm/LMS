@@ -60,6 +60,8 @@ jobs:
           npx wrangler d1 execute palm-unity-leads --remote --command "UPDATE leads SET verified_at=created_at WHERE verified_at IS NULL AND crm_id IS NULL"
           npx wrangler d1 execute palm-unity-leads --remote --command "CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_crm ON leads(crm_id)"
           npx wrangler d1 execute palm-unity-leads --remote --command "CREATE UNIQUE INDEX IF NOT EXISTS idx_leads_invite ON leads(invite_id)"
+          npx wrangler d1 execute palm-unity-leads --remote --command "ALTER TABLE events ADD COLUMN project TEXT" || echo "events.project exists"
+          npx wrangler d1 execute palm-unity-leads --remote --command "UPDATE events SET project='unity' WHERE project IS NULL"
 
       - name: Deploy Worker
         run: npx wrangler deploy

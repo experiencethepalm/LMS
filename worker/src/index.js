@@ -139,10 +139,10 @@ async function otpVerify(request, env, ctx) {
     leadId = r.meta.last_row_id;
   }
   const project = projectOf(request);
-  await touchProject(env, leadId, project, ref, t);
+  const firstHere = await touchProject(env, leadId, project, ref, t);
   if (info.device) await env.DB.prepare('UPDATE link_opens SET verified_lead=? WHERE device=? AND verified_lead IS NULL').bind(leadId, info.device).run();
   await assignLead(env, leadId);
-  await logEvents(env, leadId, [{ type: 'session_start', target: via.leadId ? `lead:${via.leadId}` : ref || '' }]);
+  await logEvents(env, leadId, [{ type: 'session_start', target: via.leadId ? `lead:${via.leadId}` : ref || '' }, ...(firstHere && !isNew ? [{ type: 'project_open', target: project }] : [])], project);
   const mine = await env.DB.prepare('SELECT share_id FROM leads WHERE id=?').bind(leadId).first();
   // New verified lead → send it to the CRM in the background (never slows down or blocks the visitor)
   if (isNew && ctx?.waitUntil) ctx.waitUntil(pushLead(env, leadId).catch(() => {}));
@@ -209,10 +209,12 @@ async function me(request, env) {
   const t = now();
   const project = projectOf(request);
   await wake(env, lead.id);
-  await touchProject(env, lead.id, project, ref, t);
+  const firstHere = await touchProject(env, lead.id, project, ref, t);
+  // Verified once on another project's page: note the first visit here
+  if (firstHere) await logEvents(env, lead.id, [{ type: 'project_open', target: project }], project);
   if (t - lead.last_seen > NEW_SESSION_GAP) {
     await env.DB.prepare('UPDATE leads SET sessions=sessions+1, last_seen=?, last_ref=COALESCE(?,last_ref) WHERE id=?').bind(t, ref, lead.id).run();
-    await logEvents(env, lead.id, [{ type: 'session_start', target: ref || '' }]);
+    await logEvents(env, lead.id, [{ type: 'session_start', target: ref || '' }], project);
   } else {
     await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(t, lead.id).run();
   }
@@ -236,7 +238,7 @@ async function track(request, env) {
       value: e.type === 'dwell' ? Math.max(0, Math.min(Number(e.value) || 0, 600)) : null,
     }))
     .filter((e) => e.type !== 'dwell' || e.value >= 1);
-  await logEvents(env, lead.id, events);
+  await logEvents(env, lead.id, events, projectOf(request));
   await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(now(), lead.id).run();
   await env.DB.prepare('UPDATE lead_projects SET last_at=? WHERE lead_id=? AND project=?').bind(now(), lead.id, projectOf(request)).run();
   if (events.length) await wake(env, lead.id);
@@ -250,11 +252,11 @@ async function wake(env, leadId) {
   if (r.meta?.changes) await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(leadId, 'reactivated', '', 0, t).run();
 }
 
-async function logEvents(env, leadId, events) {
+async function logEvents(env, leadId, events, project = null) {
   if (!events.length) return;
   const t = now();
-  const stmt = env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)');
-  await env.DB.batch(events.map((e) => stmt.bind(leadId, e.type, e.target ?? null, e.value ?? null, t)));
+  const stmt = env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts, project) VALUES (?,?,?,?,?,?)');
+  await env.DB.batch(events.map((e) => stmt.bind(leadId, e.type, e.target ?? null, e.value ?? null, t, project)));
 }
 
 async function chat(request, env) {

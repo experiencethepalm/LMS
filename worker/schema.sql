@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS events (
   type        TEXT NOT NULL,             -- dwell | floorplan_open | brochure_open | gallery_open | walkthrough_play | cta | session_start
   target      TEXT,                      -- section id, plan id, cta name
   value       REAL,                      -- seconds for dwell
-  ts          INTEGER NOT NULL
+  ts          INTEGER NOT NULL,
+  project     TEXT                       -- unity | altezza (NULL = before projects were tracked → unity)
 );
 CREATE INDEX IF NOT EXISTS idx_events_lead ON events(lead_id, ts);
 

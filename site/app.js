@@ -41,7 +41,16 @@
         if (h) h.textContent = `Welcome, ${d.firstName}`;
       }).catch(() => {});
   }
-  let token = store.get('unity_token');
+  // One WhatsApp verification works on every The Palm project page: the sign-in is shared through a
+  // cookie on thepalm.in (unity.thepalm.in, altezza.thepalm.in …), each page also keeps its own copy.
+  const SHARED = /(^|\.)thepalm\.in$/.test(location.hostname);
+  const shared = {
+    get: () => { try { return (document.cookie.match(/(?:^|; )palm_t=([^;]+)/) || [])[1] || null; } catch { return null; } },
+    set: (v) => { if (SHARED) try { document.cookie = `palm_t=${v}; Domain=thepalm.in; Path=/; Max-Age=31536000; Secure; SameSite=Lax`; } catch {} },
+    del: () => { if (SHARED) try { document.cookie = 'palm_t=; Domain=thepalm.in; Path=/; Max-Age=0; Secure; SameSite=Lax'; } catch {} },
+  };
+  let token = store.get('unity_token') || shared.get();
+  if (token) shared.set(token);
   let phone = '';
 
   // ---------- Google Ads conversion: first WhatsApp verification only ----------
@@ -138,7 +147,7 @@
     btn.disabled = true; btn.textContent = 'Verifying…';
     try {
       const r = await api('/api/otp/verify', { method: 'POST', body: JSON.stringify({ phone, code: e.target.elements.code.value }) });
-      token = r.token; store.set('unity_token', token);
+      token = r.token; store.set('unity_token', token); shared.set(token);
       if (r.isNew) reportConversion(phone, r.leadId);
       unlock(r.content, r.name, r.shareId);
     } catch (ex) { err.textContent = ex.message; }
@@ -151,8 +160,8 @@
   // Returning visitor
   if (token) {
     api(`/api/me${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)
-      .then((r) => unlock(r.content, r.name, r.shareId))
-      .catch((ex) => { if (ex.status === 401) { store.del('unity_token'); token = null; } });
+      .then((r) => { store.set('unity_token', token); unlock(r.content, r.name, r.shareId); })
+      .catch((ex) => { if (ex.status === 401) { store.del('unity_token'); shared.del(); token = null; } });
   }
 
 

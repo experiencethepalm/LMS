@@ -14,6 +14,7 @@ import { teamUpdates, proposeKnowledge } from './chat.js';
 import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLead } from './crm.js';
 import { addLeads, waSettings, saveWaSettings, sendBrief } from './outreach.js';
 import { listLog } from './apilog.js';
+import { PROJECTS } from './projects.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -282,7 +283,22 @@ async function leadDetail(env, me, id) {
   const lead = await env.DB.prepare(`SELECT l.*, ${INTERNAL} AS is_internal, (SELECT name FROM salespeople WHERE phone = l.phone LIMIT 1) AS staff_match FROM leads l WHERE l.id=?`).bind(id).first();
   if (!lead) return bad('Client not found', 404);
   const agg = (await env.DB.prepare('SELECT type, target, COUNT(*) n, SUM(value) v FROM events WHERE lead_id=? GROUP BY type, target').bind(id).all()).results;
-  const timeline = (await env.DB.prepare("SELECT type, target, value, ts FROM events WHERE lead_id=? AND type!='dwell' ORDER BY ts DESC LIMIT 200").bind(id).all()).results;
+  const timeline = (await env.DB.prepare("SELECT type, target, value, ts, COALESCE(project,'unity') AS project FROM events WHERE lead_id=? AND type!='dwell' ORDER BY ts DESC LIMIT 200").bind(id).all()).results;
+  // Time and interactions per project (one verification covers every project page)
+  const pDwell = (await env.DB.prepare("SELECT COALESCE(project,'unity') p, target, SUM(value) v FROM events WHERE lead_id=? AND type='dwell' GROUP BY p, target").bind(id).all()).results;
+  const pActs = (await env.DB.prepare("SELECT COALESCE(project,'unity') p, type, target, COUNT(*) n FROM events WHERE lead_id=? AND type IN ('floorplan_open','gallery_open','map','walkthrough_play','brochure_open','cta','session_start','project_open') GROUP BY p, type, target").bind(id).all()).results;
+  const pRows = (await env.DB.prepare('SELECT project, first_at, last_at FROM lead_projects WHERE lead_id=? ORDER BY first_at').bind(id).all()).results;
+  const projectActivity = [...new Set([...pRows.map((r) => r.project), ...pDwell.map((r) => r.p), ...pActs.map((r) => r.p)])].map((pid) => {
+    const row = pRows.find((r) => r.project === pid) || {};
+    const sections = pDwell.filter((r) => r.p === pid).map((r) => [r.target, Math.round(r.v || 0)]).sort((a, b) => b[1] - a[1]);
+    const acts = pActs.filter((r) => r.p === pid);
+    return {
+      project: pid, name: PROJECTS[pid]?.name || pid, first_at: row.first_at || null, last_at: row.last_at || null,
+      total: sections.reduce((t, [, v]) => t + v, 0), sections,
+      visits: acts.filter((a) => a.type === 'session_start' || a.type === 'project_open').reduce((t, a) => t + a.n, 0),
+      elements: acts.filter((a) => a.type !== 'session_start' && a.type !== 'project_open').map((a) => ({ type: a.type, target: a.target, n: a.n })).sort((a, b) => b.n - a.n),
+    };
+  }).sort((a, b) => (b.last_at || 0) - (a.last_at || 0));
   const chats = (await env.DB.prepare('SELECT role, content, ts FROM chats WHERE lead_id=? ORDER BY ts, id').bind(id).all()).results;
   const requests = (await env.DB.prepare('SELECT * FROM requests WHERE lead_id=? ORDER BY created_at DESC').bind(id).all()).results;
   const referrer = lead.referred_by ? await env.DB.prepare('SELECT id, name FROM leads WHERE id=?').bind(lead.referred_by).first() : null;
@@ -319,7 +335,7 @@ async function leadDetail(env, me, id) {
   if (lead.cold_at) s.priority = 'P5';
   if (lead.followed_up_by) lead.followed_up_name = (await env.DB.prepare('SELECT name FROM salespeople WHERE code=?').bind(lead.followed_up_by).first())?.name || lead.followed_up_by;
   lead.needs_followup = needsFollowUp(lead);
-  return json({ lead, ...s, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests) });
+  return json({ lead, ...s, projectActivity, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests) });
 }
 
 function openingLine(lead, s, chats, requests) {

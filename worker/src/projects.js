@@ -4,7 +4,7 @@ import altezza from '../content/altezza.json';
 
 export const PROJECTS = {
   unity: { name: 'The Palm Unity', crmName: 'Unity', site: 'https://unity.thepalm.in/', content: unity },
-  altezza: { name: 'The Palm Altezza', crmName: 'Altezza', site: 'https://altezza.thepalm.in/', content: altezza },
+  altezza: { name: 'The Palm ALTEZZA', crmName: 'Altezza', site: 'https://altezza.thepalm.in/', content: altezza },
 };
 export const DEFAULT_PROJECT = 'unity';
 
