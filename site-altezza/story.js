@@ -62,18 +62,26 @@
     const g = document.querySelector('#project #gallery .gallery');
     if (!g || g.dataset.slider) return;
     g.dataset.slider = '1';
+    let upd = null;
     const figs = [...g.children];
+    // give every photo its shape before it loads, so the row has its full width straight away
+    g.querySelectorAll('img').forEach((im) => {
+      const w = +im.getAttribute('width'), h = +im.getAttribute('height');
+      if (w && h) im.style.aspectRatio = `${w} / ${h}`;
+      im.addEventListener('load', () => upd && upd(), { once: true });
+    });
     const nav = document.createElement('div');
     nav.className = 'ax-slide-nav';
     nav.innerHTML = '<span aria-live="polite"></span><div><button type="button" aria-label="Previous photo">‹</button><button type="button" aria-label="Next photo">›</button></div>';
     g.after(nav);
     const [count] = nav.children, [prev, next] = nav.querySelectorAll('button');
     const idx = () => { const x = g.scrollLeft + 4; let i = 0; figs.forEach((f, k) => { if (f.offsetLeft - figs[0].offsetLeft <= x) i = k; }); return i; };
-    const upd = () => { const i = idx(); count.textContent = `${i + 1} / ${figs.length}`; prev.disabled = g.scrollLeft < 4; next.disabled = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4; };
+    upd = () => { const i = idx(); count.textContent = `${i + 1} / ${figs.length}`; prev.disabled = g.scrollLeft < 4; next.disabled = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4; };
     const go = (d) => { const i = Math.max(0, Math.min(figs.length - 1, idx() + d)); g.scrollTo({ left: figs[i].offsetLeft - figs[0].offsetLeft, behavior: 'smooth' }); };
     prev.onclick = () => go(-1); next.onclick = () => go(1);
     g.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
     addEventListener('resize', upd); upd();
+    if ('ResizeObserver' in window) new ResizeObserver(() => upd()).observe(g);
   };
   const proj = document.getElementById('project');
   if (proj) new MutationObserver(wire).observe(proj, { childList: true });
