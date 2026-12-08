@@ -12,6 +12,6 @@ window.UNITY_CONFIG = {
   WHATSAPP_TEXT: "Hi, I'm interested in The Palm ALTEZZA, Sargasan. Please share details.",
   HELP_EMAIL: 'info@thepalm.in',
   GOOGLE_TAG: 'G-1YKCQTELJG',
-  ADS_CONVERSION: '',
+  ADS_CONVERSION: 'AW-792400131/vCAACKDO0ccdEIOi7PkC',
   PRIVACY_URL: 'privacy.html',
 };
