@@ -1,0 +1,20 @@
+{
+  "specVersion": "1.0",
+  "publisher": "thepalm.in",
+  "entries": [
+    {
+      "identifier": "urn:air:thepalm.in:altezza:project-facts",
+      "displayName": "The Palm ALTEZZA — project facts",
+      "description": "Plain-language facts about The Palm ALTEZZA, ready possession 3 BHK Signature Homes and 4 BHK Sky Villas on Palm Road, Sargasan, Gandhinagar: homes, amenities, location and drive times, contact and site visits.",
+      "type": "text/markdown",
+      "url": "https://altezza.thepalm.in/llms.txt",
+      "representativeQueries": [
+        "ready possession 3 BHK flats in Sargasan Gandhinagar",
+        "The Palm ALTEZZA amenities and location",
+        "4 BHK sky villa in Gandhinagar",
+        "how to book a site visit at The Palm ALTEZZA"
+      ],
+      "capabilities": ["project-information", "site-visit-booking"]
+    }
+  ]
+}
