@@ -11,7 +11,7 @@ function apiKeyFrom(request) {
   return (request.headers.get('x-api-key') || '').trim();
 }
 
-async function checkKey(request, env) {
+export async function checkKey(request, env) {
   const key = apiKeyFrom(request);
   if (!key.startsWith('plms_')) return null;
   const row = await env.DB.prepare('SELECT * FROM api_keys WHERE key_hash=? AND active=1').bind(await sha256(key)).first();

@@ -199,3 +199,43 @@ CREATE TABLE IF NOT EXISTS lead_projects (
   PRIMARY KEY (lead_id, project)
 );
 CREATE INDEX IF NOT EXISTS idx_lead_projects_project ON lead_projects(project);
+
+-- Inventory per project: homes, status (available | hold | sold | resale | lease) and prices. Edited by super admins in the dashboard.
+CREATE TABLE IF NOT EXISTS inv_units (
+  project     TEXT NOT NULL,
+  unit        TEXT NOT NULL,
+  floor       TEXT,
+  wing        TEXT,
+  type        TEXT,
+  facing      TEXT,
+  sort        INTEGER DEFAULT 0,
+  status      TEXT NOT NULL DEFAULT 'available',
+  price_lakh  REAL,
+  rent_month  REAL,
+  hold_for    TEXT,
+  hold_until  INTEGER,
+  note        TEXT,
+  updated_at  INTEGER,
+  updated_by  TEXT,
+  PRIMARY KEY (project, unit)
+);
+-- Other charges per home type (JSON list of {label, lakh})
+CREATE TABLE IF NOT EXISTS inv_charges (
+  project     TEXT NOT NULL,
+  type        TEXT NOT NULL,
+  charges     TEXT,
+  updated_at  INTEGER,
+  updated_by  TEXT,
+  PRIMARY KEY (project, type)
+);
+CREATE TABLE IF NOT EXISTS inv_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  project     TEXT NOT NULL,
+  unit        TEXT,
+  field       TEXT,
+  old_value   TEXT,
+  new_value   TEXT,
+  ts          INTEGER NOT NULL,
+  by_code     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_inv_log ON inv_log(project, unit, id);

@@ -1,4 +1,6 @@
 // The Palm Unity — lead platform API (Cloudflare Worker + D1)
+import { inventoryFeed } from './inventory.js';
+import { checkKey } from './crm.js';
 import { PROJECTS, projectOf, touchProject } from './projects.js';
 import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, sixDigitCode, readJson, newShareId } from './lib.js';
 import { sendOtp } from './otp.js';
@@ -60,6 +62,10 @@ async function route(request, env, ctx) {
   if (p === '/api/chat' && m === 'POST') return chat(request, env);
   if (p === '/api/request' && m === 'POST') return buyerRequest(request, env, ctx);
 
+  if (p === '/api/inventory' && m === 'GET') {   // sales-gallery presenter, with an integration key
+    if (!(await checkKey(request, env))) return bad('A valid integration key is needed.', 401);
+    return inventoryFeed(env, url);
+  }
   if (p.startsWith('/api/admin/')) return adminRoute(request, env, url, p, m, ctx);
   if (p.startsWith('/api/crm/')) {
     const { res, entry } = await loggedInbound(request, () => crmRoute(request, env, url, p, m));

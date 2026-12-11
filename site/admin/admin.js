@@ -119,6 +119,7 @@
   let tabList = [];
   function renderTabs() {
     tabList = [['followups', 'Follow-ups'], ['clients', 'Clients'], ['partners', 'Channel partners'], ['requests', 'Visit & callback requests']];
+    tabList.push(['inventory', 'Inventory']);
     if (isSuper()) tabList.push(['team', 'Team & roles'], ['activity', 'Team activity'], ['knowledge', 'AI knowledge'], ['integrations', 'CRM integration'], ['debug', 'Debug console']);
     const extra = tabList.slice(4);
     $('#mainTabs').innerHTML = tabList.map(([k, v], i) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}${i >= 4 ? ' extra' : ''}">${i < 4 ? `<i class="tab-ic">${ic(k)}</i>` : ''}<span class="t-full">${v}</span><span class="t-short">${SHORT[k] || v}</span>${k === 'followups' ? '<span class="count hidden" id="fuCount"></span>' : ''}</button>`).join('')
@@ -138,7 +139,7 @@
     $$('#mainTabs button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
     if ($('#moreBtn')) $('#moreBtn').classList.toggle('on', tabList.findIndex(([k]) => k === t) >= 4);
     window.scrollTo(0, 0);
-    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations, debug: viewDebug }[t] || viewFollowups)();
+    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, inventory: viewInventory, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations, debug: viewDebug }[t] || viewFollowups)();
   }
 
   // ---------- Follow-ups ----------
@@ -817,6 +818,131 @@
   }
 
   // ---------- CRM integration (super admin) ----------
+  // ---------- Inventory (everyone can view; super admin edits) ----------
+  const INV_ST = { available: 'Available', hold: 'On hold', sold: 'Sold out', resale: 'Resale', lease: 'Lease' };
+  let inv = null, invProject = store.get('inv_project') || 'unity', invSel = new Set(), invPick = false, invFilt = '';
+  const lakh = (v) => (v == null ? '—' : `₹ ${(+v).toFixed(2).replace(/\.00$/, '')} L`);
+  const rupees = (v) => (v == null ? '—' : `₹ ${Math.round(v).toLocaleString('en-IN')}`);
+  const dateIn = (t) => (t ? new Date(t * 1000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '');
+  const expired = (u) => u.status === 'hold' && u.hold_until && u.hold_until < Date.now() / 1000;
+  async function viewInventory() {
+    $('#view').innerHTML = '<p class="empty">Loading…</p>';
+    try { inv = await api(`/api/admin/inventory?project=${invProject}`); } catch (e) { $('#view').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+    invSel.clear(); invPick = false; drawInventory();
+  }
+  function drawInventory() {
+    const U = inv.units, can = inv.canEdit, cnt = Object.fromEntries(Object.keys(INV_ST).map((k) => [k, U.filter((u) => u.status === k).length]));
+    const floors = [...new Set(U.map((u) => u.floor))].sort((a, b) => (parseFloat(b) || 0) - (parseFloat(a) || 0) || String(b).localeCompare(a));
+    const wings = [...new Set(U.map((u) => u.wing))].sort();
+    const types = [...new Set(U.map((u) => u.type).filter(Boolean))];
+    const cell = (u) => {
+      if (!u) return '<td class="iv-x"></td>';
+      const dim = invFilt && (invFilt === 'expired' ? !expired(u) : u.status !== invFilt);
+      return `<td><button class="iv st-${u.status}${expired(u) ? ' exp' : ''}${invSel.has(u.unit) ? ' sel' : ''}${dim ? ' dim' : ''}" data-iu="${esc(u.unit)}"><b>${esc(u.unit)}</b><span>${esc(u.type || '')}</span><span class="pr">${u.status === 'lease' ? (u.rent_month ? rupees(u.rent_month) + '/mo' : 'Lease') : u.status === 'sold' ? 'Sold out' : lakh(u.price_lakh)}</span>${u.status === 'hold' ? `<span class="hf">${expired(u) ? 'Hold ended' : esc(u.hold_for || 'On hold')}</span>` : ''}</button></td>`;
+    };
+    $('#view').innerHTML = `<div class="toolbar"><div class="left">
+        <select id="ivProj">${inv.projects.map((p) => `<option value="${p.id}" ${p.id === invProject ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      </div><div class="left">${can ? `<button class="btn ghost sm" id="ivPick">${invPick ? 'Done selecting' : 'Select several'}</button><button class="btn ghost sm" id="ivCh">Charges</button><button class="btn ghost sm" id="ivImp">Import</button>` : ''}<button class="btn ghost sm" id="ivCsv">Export CSV</button><button class="btn ghost sm" id="ivLog">History</button></div></div>
+      <div class="chipsrow iv-sum"><button data-if="" class="${invFilt ? '' : 'on'}">All ${U.length}</button>${Object.entries(INV_ST).map(([k, v]) => `<button data-if="${k}" class="${invFilt === k ? 'on' : ''}"><i class="dot st-${k}"></i>${v} ${cnt[k]}</button>`).join('')}${U.some(expired) ? `<button data-if="expired" class="${invFilt === 'expired' ? 'on' : ''}">Hold ended ${U.filter(expired).length}</button>` : ''}</div>
+      ${!U.length ? `<div class="box"><p class="empty" style="margin:0">No homes yet for this project.${can ? ' Tap <b>Import</b> to load the home list (CSV or the JSON file you were given).' : ''}</p></div>` :
+      `<div class="iv-wrap"><table class="iv-grid"><thead><tr><th>Floor</th>${wings.map((w) => `<th>${esc(w)}</th>`).join('')}</tr></thead><tbody>
+        ${floors.map((f) => `<tr><th>${esc(f)}</th>${wings.map((w) => cell(U.find((u) => u.floor === f && u.wing === w))).join('')}</tr>`).join('')}</tbody></table></div>`}
+      ${invPick && invSel.size ? `<div class="iv-bulk"><b>${invSel.size} selected</b>${Object.entries(INV_ST).map(([k, v]) => `<button class="btn ghost sm" data-bs="${k}"><i class="dot st-${k}"></i>${v}</button>`).join('')}<button class="btn ghost sm" data-bclear>Clear</button></div>` : ''}
+      <p class="small">${can ? 'Tap a home to change its status or price. Changes reach the sales-gallery presenter within a minute.' : 'Only super admins can change inventory.'} ${types.length ? `Home types: ${types.map(esc).join(' · ')}.` : ''}</p>`;
+    $('#ivProj').onchange = (e) => { invProject = e.target.value; store.set('inv_project', invProject); invFilt = ''; viewInventory(); };
+    $$('[data-if]').forEach((b) => (b.onclick = () => { invFilt = b.dataset.if; drawInventory(); }));
+    $$('[data-iu]').forEach((b) => (b.onclick = () => { const id = b.dataset.iu; if (invPick) { invSel.has(id) ? invSel.delete(id) : invSel.add(id); drawInventory(); } else openUnit(id); }));
+    if ($('#ivPick')) $('#ivPick').onclick = () => { invPick = !invPick; invSel.clear(); drawInventory(); };
+    if ($('#ivCh')) $('#ivCh').onclick = openCharges;
+    if ($('#ivImp')) $('#ivImp').onclick = openImport;
+    $('#ivLog').onclick = () => openInvLog();
+    $('#ivCsv').onclick = () => {
+      const head = ['unit', 'floor', 'wing', 'type', 'facing', 'status', 'price_lakh', 'rent_month', 'hold_for', 'hold_until', 'note'];
+      const q = (v) => (/[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ''));
+      const rows = inv.units.map((u) => head.map((h) => q(h === 'hold_until' ? dateIn(u[h]) : u[h])).join(','));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head.join(','), ...rows].join('\n')], { type: 'text/csv' })); a.download = `${invProject}-inventory.csv`; a.click();
+    };
+    $$('[data-bs]').forEach((b) => (b.onclick = async () => {
+      const st = b.dataset.bs;
+      if (st === 'hold') { const ids = [...invSel]; invSel.clear(); invPick = false; return openUnit(ids[0], ids); }
+      await saveUnits([...invSel], { status: st }); invSel.clear(); invPick = false; viewInventory();
+    }));
+    if ($('[data-bclear]')) $('[data-bclear]').onclick = () => { invSel.clear(); drawInventory(); };
+  }
+  async function saveUnits(ids, patch) {
+    try { await api('/api/admin/inventory/units', { method: 'POST', body: JSON.stringify({ project: invProject, units: ids, patch }) }); toast(ids.length > 1 ? `${ids.length} homes updated` : `${ids[0]} updated`); return true; }
+    catch (e) { toast(e.message); return false; }
+  }
+  function openUnit(id, many) {
+    const u = inv.units.find((x) => x.unit === id); if (!u) return;
+    const ids = many || [id], can = inv.canEdit, ch = inv.charges[u.type] || [];
+    let st = u.status;
+    const sum = ch.reduce((s, c) => s + c.lakh, 0);
+    drawer(`<button class="close" data-close>×</button><h2>${ids.length > 1 ? `${ids.length} homes` : `Home ${esc(u.unit)}`}</h2>
+      <p class="small">${ids.length > 1 ? esc(ids.join(', ')) : `${esc(u.type || '')} · Floor ${esc(u.floor)} · Wing ${esc(u.wing)}${u.facing ? ` · ${esc(u.facing)} facing` : ''}`}</p>
+      <div class="box"><h4>Status</h4><div class="chipsrow" id="uSt">${Object.entries(INV_ST).map(([k, v]) => `<button data-st="${k}" class="${k === st ? 'on' : ''}" ${can ? '' : 'disabled'}><i class="dot st-${k}"></i>${v}</button>`).join('')}</div>
+        <div id="uHold" class="form" style="display:grid;gap:10px"><label>On hold for<input id="uHf" value="${esc(u.hold_for || '')}" placeholder="Client name" ${can ? '' : 'disabled'}></label><label>Hold until<input id="uHu" type="date" value="${dateIn(u.hold_until)}" ${can ? '' : 'disabled'}></label></div></div>
+      ${ids.length > 1 ? '' : `<div class="box form" style="display:grid;gap:10px"><h4>Price</h4>
+        <label id="uPl">${st === 'resale' ? 'Resale price' : 'Basic price'} (₹ lakh)<input id="uP" type="number" step="0.01" inputmode="decimal" value="${u.price_lakh ?? ''}" ${can ? '' : 'disabled'}></label>
+        <label id="uRl">Rent (₹ per month)<input id="uR" type="number" step="500" inputmode="numeric" value="${u.rent_month ?? ''}" ${can ? '' : 'disabled'}></label>
+        ${ch.length ? `<p class="small" style="margin:0">Plus ${ch.map((c) => `${esc(c.label)} ${lakh(c.lakh)}`).join(' · ')} = ${lakh(sum)}${u.price_lakh != null ? `. Total ${lakh(u.price_lakh + sum)}` : ''}</p>` : '<p class="small" style="margin:0">No charges set for this home type yet (Charges button).</p>'}
+        <label>Note<input id="uN" value="${esc(u.note || '')}" placeholder="Optional" ${can ? '' : 'disabled'}></label></div>`}
+      ${can ? '<button class="btn primary" id="uSave" style="width:100%">Save</button>' : ''}
+      ${ids.length > 1 ? '' : `<div class="box feed" id="uLog"><h4>History</h4><p class="empty">Loading…</p></div>`}`);
+    const sync = () => { $('#uHold').style.display = st === 'hold' ? 'grid' : 'none'; if ($('#uRl')) { $('#uRl').style.display = st === 'lease' ? 'grid' : 'none'; $('#uPl').firstChild.textContent = st === 'resale' ? 'Resale price (₹ lakh)' : 'Basic price (₹ lakh)'; } };
+    sync();
+    $$('#uSt [data-st]').forEach((b) => (b.onclick = () => { st = b.dataset.st; $$('#uSt [data-st]').forEach((x) => x.classList.toggle('on', x === b)); sync(); }));
+    if ($('#uSave')) $('#uSave').onclick = async () => {
+      const patch = { status: st, hold_for: st === 'hold' ? $('#uHf').value : '', hold_until: st === 'hold' && $('#uHu').value ? Math.floor(new Date($('#uHu').value + 'T23:59:59').getTime() / 1000) : null };
+      if (ids.length === 1) Object.assign(patch, { price_lakh: $('#uP').value, rent_month: $('#uR').value, note: $('#uN').value });
+      if (await saveUnits(ids, patch)) { closeDrawer(); viewInventory(); }
+    };
+    if (ids.length === 1) api(`/api/admin/inventory/log?project=${invProject}&unit=${encodeURIComponent(id)}`).then((d) => { $('#uLog').innerHTML = '<h4>History</h4>' + (d.log.map(logRow).join('') || '<p class="empty">No changes yet.</p>'); }).catch(() => {});
+  }
+  const FIELD = { status: 'Status', price_lakh: 'Price (₹ L)', rent_month: 'Rent (₹/month)', hold_for: 'Held for', hold_until: 'Hold until', note: 'Note' };
+  const logRow = (l) => `<div class="tl"><span>${l.unit !== '*' ? `<b>${esc(l.unit)}</b> · ` : ''}${esc(FIELD[l.field] || l.field)}: ${l.field === 'hold_until' ? `${dateIn(+l.old_value) || '—'} → ${dateIn(+l.new_value) || '—'}` : String(l.field).startsWith('charges') ? 'updated' : `${esc(INV_ST[l.old_value] || l.old_value || '—')} → ${esc(INV_ST[l.new_value] || l.new_value || '—')}`} <span class="small">· ${esc(l.by_name || l.by_code || '')}</span></span><span>${when(l.ts)}</span></div>`;
+  async function openInvLog() {
+    drawer(`<button class="close" data-close>×</button><h2>Inventory history</h2><p class="small">${esc(inv.projects.find((p) => p.id === invProject)?.name || '')} · latest 200 changes</p><div class="box feed" id="ivl"><p class="empty">Loading…</p></div>`);
+    const d = await api(`/api/admin/inventory/log?project=${invProject}`); $('#ivl').innerHTML = d.log.map(logRow).join('') || '<p class="empty">No changes yet.</p>';
+  }
+  function openCharges() {
+    const types = [...new Set([...inv.units.map((u) => u.type).filter(Boolean), ...Object.keys(inv.charges)])];
+    const rowsFor = (t) => (inv.charges[t] && inv.charges[t].length ? inv.charges[t] : [{ label: 'Development charges', lakh: '' }, { label: 'Maintenance (2 years)', lakh: '' }, { label: 'Maintenance deposit', lakh: '' }]);
+    drawer(`<button class="close" data-close>×</button><h2>Charges</h2><p class="small">Other charges added to the basic price, per home type, in ₹ lakh. Shown in the presenter's price breakup.</p>
+      ${types.map((t) => `<div class="box form" data-ct="${esc(t)}"><h4>${esc(t)}</h4>${rowsFor(t).map((c) => `<div class="iv-ch"><input class="cl" value="${esc(c.label)}" placeholder="Charge"><input class="ca" type="number" step="0.01" inputmode="decimal" value="${c.lakh}" placeholder="₹ lakh"></div>`).join('')}
+        <div class="iv-ch"><input class="cl" placeholder="Add a charge"><input class="ca" type="number" step="0.01" inputmode="decimal" placeholder="₹ lakh"></div>
+        <button class="btn ghost sm" data-csave>Save ${esc(t)}</button></div>`).join('') || '<p class="empty">Import homes first.</p>'}`);
+    $$('[data-csave]').forEach((b) => (b.onclick = async () => {
+      const box = b.closest('[data-ct]'), t = box.dataset.ct;
+      const charges = $$('.iv-ch', box).map((r) => ({ label: $('.cl', r).value.trim(), lakh: $('.ca', r).value })).filter((c) => c.label && c.lakh !== '');
+      try { await api('/api/admin/inventory/charges', { method: 'POST', body: JSON.stringify({ project: invProject, type: t, charges }) }); inv.charges[t] = charges.map((c) => ({ ...c, lakh: +c.lakh })); toast(`Charges saved for ${t}`); } catch (e) { toast(e.message); }
+    }));
+  }
+  function openImport() {
+    drawer(`<button class="close" data-close>×</button><h2>Import homes</h2>
+      <p class="small">Load the home list for <b>${esc(inv.projects.find((p) => p.id === invProject)?.name || '')}</b> from a JSON file you were given, or a CSV with the columns <code>unit, floor, wing, type, facing, status, price_lakh, rent_month</code> (Export CSV gives you the same layout). Existing homes are updated; homes not in the file stay unless you tick “Replace all”.</p>
+      <div class="box form" style="display:grid;gap:10px"><input type="file" id="impF" accept=".json,.csv,text/csv,application/json">
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="impR" style="width:auto"> Replace all homes of this project</label>
+        <p class="small" id="impInfo" style="margin:0"></p><button class="btn primary" id="impGo" disabled>Import</button></div>`);
+    let payload = null;
+    $('#impF').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const txt = await f.text(); payload = null;
+      try {
+        if (/\.json$/i.test(f.name) || txt.trim().startsWith('{')) { const j = JSON.parse(txt); payload = { units: j.units || [], charges: j.charges || null }; }
+        else {
+          const lines = txt.replace(/\r/g, '').split('\n').filter((l) => l.trim()); const split = (l) => { const o = []; let c = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o.map((x) => x.trim()); };
+          const head = split(lines[0]).map((h) => h.toLowerCase());
+          payload = { units: lines.slice(1).map((l, i) => { const v = split(l), o = { sort: i }; head.forEach((h, k) => { if (v[k] !== undefined && v[k] !== '' && !['hold_until', 'hold_for', 'note'].includes(h)) o[h] = v[k]; }); return o; }) };
+        }
+        $('#impInfo').textContent = `${payload.units.length} homes${payload.charges ? ` and charges for ${Object.keys(payload.charges).length} home types` : ''} found.`; $('#impGo').disabled = !payload.units.length && !payload.charges;
+      } catch { $('#impInfo').textContent = 'Could not read this file.'; }
+    };
+    $('#impGo').onclick = async () => {
+      if (!payload) return; if ($('#impR').checked && !confirm('Replace all homes of this project with this file?')) return;
+      try { const r = await api('/api/admin/inventory/import', { method: 'POST', body: JSON.stringify({ project: invProject, ...payload, replace: $('#impR').checked }) }); toast(`${r.added} added, ${r.changed} updated`); closeDrawer(); viewInventory(); } catch (e) { toast(e.message); }
+    };
+  }
+
   // ---------- Debug console (super admin) ----------
   async function viewDebug() {
     $('#view').innerHTML = `<div class="toolbar"><div class="left">

@@ -15,6 +15,7 @@ import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLea
 import { addLeads, waSettings, saveWaSettings, sendBrief } from './outreach.js';
 import { listLog } from './apilog.js';
 import { PROJECTS } from './projects.js';
+import { inventoryAdmin } from './inventory.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -140,6 +141,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     await env.DB.prepare('UPDATE ai_gaps SET status=?, resolved_at=?, resolved_by=? WHERE id=?').bind(st, now(), me.code, Number(gm[1])).run();
     return json({ ok: true });
   }
+  if (p.startsWith('/api/admin/inventory')) { const r = await inventoryAdmin(request, env, url, p, m, me, log); if (r) return r; }
   if (p === '/api/admin/requests' && m === 'GET') return listRequests(env);
   const rm = p.match(/^\/api\/admin\/requests\/(\d+)$/);
   if (rm && m === 'PATCH') return markRequest(env, me, Number(rm[1]));
