@@ -10,7 +10,7 @@ const SCENES=[
   {id:'terrace', sky:1,eyebrow:'Terrace garden',  h:'And at the top, a garden.', p:'Sky bridges lead to the Terrace Garden and The Sky Hall.'},
 ];
 const N=SCENES.length;
-root.style.height=(N*60+70)+'vh';   // scroll per slide (was 95vh; shortened 17 Dec 2026 so slides move with less scrolling)
+root.style.height=(N*45+60)+'vh';   // scroll per slide (was 95vh; shortened to 45vh on 17 Dec 2026 so slides move with less scrolling)
 const caps=root.querySelector('.sk-caps'), dots=root.querySelector('.sk-dots');
 // captions live in the HTML (crawlable); only the dots are added here
 SCENES.forEach(()=>dots.insertAdjacentHTML('beforeend','<b></b>'));
