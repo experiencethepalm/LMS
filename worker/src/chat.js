@@ -79,14 +79,23 @@ export async function askAssistant(env, history, project = 'unity', channel = 'w
     },
     body: JSON.stringify({
       model: env.AI_MODEL || 'claude-haiku-5-5',
-      max_tokens: 400,
+      // Haiku 5.5 thinks before answering and that thinking counts toward max_tokens,
+      // so leave plenty of room (the reply length is set by the prompt) and keep thinking light.
+      max_tokens: 2000,
+      output_config: { effort: 'low' },
       system,
       messages: history,
     }),
   });
   if (!res.ok) throw new Error(`AI error ${res.status}: ${await res.text()}`);
   const data = await res.json();
-  const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  let text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  // Safety net: if the reply was still cut off, end it at the last full sentence instead of mid-word
+  if (data.stop_reason === 'max_tokens') {
+    const end = Math.max(text.lastIndexOf('. '), text.lastIndexOf('! '), text.lastIndexOf('? '), text.lastIndexOf('.\n'));
+    text = end > 40 ? text.slice(0, end + 1) : '';
+    if (!text) text = 'Sorry, I could not finish that answer. A member of our team will help you.';
+  }
   const gap = /\[\[GAP\]\]/.test(text);
   const handoff = /\[\[HANDOFF\]\]/.test(text);
   return { reply: text.replace(/\s*\[\[(GAP|HANDOFF)\]\]\s*/g, ' ').trim(), gap, handoff };
