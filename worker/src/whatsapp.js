@@ -30,55 +30,70 @@ export async function watiInbound(request, env, ctx) {
 
 async function handle(env, b) {
   const cfg = await aiSettingsRaw(env);
-  const mode = cfg.mode;
-  if (mode === 'off') return;
+  if (cfg.mode === 'off') return;
   const phone = normalisePhone(b.waId);
   if (!phone) return;                                   // non-Indian numbers: leave to the team
-  const t = now();
 
   // A message sent from our side that the bot did not write = a team member stepped in → pause the bot
   // (Template sends such as the OTP and the project brief are ignored: they're automatic, not a person.)
   const ev = String(b.eventType || '');
   if (/template/i.test(ev)) return;
-  if (b.owner === true || /sessionMessageSent/i.test(ev)) {
-    const th = await thread(env, phone);
-    const txt = clean(b.text, 4000);
-    if (!txt || (th?.last_bot_text && txt === th.last_bot_text)) return;
-    await saveThread(env, phone, { paused_until: t + PAUSE_AFTER_HUMAN });
-    return;
-  }
+  if (b.owner === true || /sessionMessageSent/i.test(ev)) return humanReplied(env, phone, clean(b.text, 4000));
 
-  if (mode === 'test') {
-    const allowed = `${env.SUPER_ADMIN_PHONES || ''},${cfg.testNumbers}`.split(',').map((s) => normalisePhone(s)).filter(Boolean);
+  const ch = {
+    name: 'WhatsApp', key: phone, mode: cfg.mode, testNumbers: cfg.testNumbers,
+    send: (text, leadId) => reply(env, phone, text, leadId),
+    assign: cfg.handoffEmail ? (leadId) => assign(env, phone, cfg.handoffEmail, leadId) : null,
+  };
+  await respond(env, ch, {
+    phone, id: String(b.whatsappMessageId || b.id || ''), name: clean(b.senderName, 80), ts: b.timestamp,
+    type: String(b.type || 'text').toLowerCase(),
+    text: clean(b.text || b.buttonReply?.text || b.listReply?.title || b.interactiveButtonReply?.title, 600),
+  });
+}
+
+// Someone on the team wrote in the chat (Wati inbox or the phone app): the bot stays quiet there for a while
+export async function humanReplied(env, key, txt) {
+  const th = await thread(env, key);
+  if (!txt || (th?.last_bot_text && txt === th.last_bot_text)) return;
+  await saveThread(env, key, { paused_until: now() + PAUSE_AFTER_HUMAN });
+}
+
+// Shared by every WhatsApp number: ch = { name, key (thread id), mode, testNumbers, send(text, leadId), assign(leadId)|null }
+//                                     m  = { phone, id, name, ts, type, text }
+export async function respond(env, ch, m) {
+  const { phone } = m;
+  const t = now();
+  if (ch.mode === 'off') return;
+  if (ch.mode === 'test') {
+    const allowed = `${env.SUPER_ADMIN_PHONES || ''},${ch.testNumbers}`.split(',').map((s) => normalisePhone(s)).filter(Boolean);
     if (!allowed.includes(phone)) return;
   }
+  const text = m.text;
+  if (!text || !['text', 'button', 'interactive'].includes(m.type)) return;   // photos, voice notes etc. go to the team
 
-  const text = clean(b.text || b.buttonReply?.text || b.listReply?.title || b.interactiveButtonReply?.title, 600);
-  const type = String(b.type || 'text').toLowerCase();
-  if (!text || !['text', 'button', 'interactive'].includes(type)) return;   // photos, voice notes etc. go to the team
-
-  // De-duplicate Wati retries
-  const mid = String(b.whatsappMessageId || b.id || '') || await sha256(`${phone}:${text}:${b.timestamp || ''}`);
+  // De-duplicate webhook retries
+  const mid = m.id || await sha256(`${phone}:${text}:${m.ts || ''}`);
   const fresh = await env.DB.prepare('INSERT OR IGNORE INTO wa_seen (message_id, ts) VALUES (?,?)').bind(mid.slice(0, 200), t).run();
   if (!fresh.meta?.changes) return;
 
-  const th = (await thread(env, phone)) || {};
+  const th = (await thread(env, ch.key)) || {};
   if (th.paused_until && th.paused_until > t) return;   // a person is handling this chat
 
-  const lead = await findOrCreateLead(env, phone, clean(b.senderName, 80), t);
+  const lead = await findOrCreateLead(env, phone, m.name, t);
 
   // Which project? Remember it per chat; ask once if we can't tell
   let project = th.project || guessProject(text);
   if (!project) {
     if (th.asked_project_at && /^\s*[12]\s*\.?\s*$/.test(text)) project = text.trim().startsWith('1') ? 'unity' : 'altezza';
     else if (!th.asked_project_at) {
-      await saveThread(env, phone, { asked_project_at: t });
-      await reply(env, phone, ASK_PROJECT, lead.id);
+      await saveThread(env, ch.key, { asked_project_at: t, last_bot_text: ASK_PROJECT, last_bot_at: t });
+      await ch.send(ASK_PROJECT, lead.id);
       return;
     } else project = 'unity';
   }
   if (project !== th.project) {
-    await saveThread(env, phone, { project });
+    await saveThread(env, ch.key, { project });
     await touchProject(env, lead.id, project, null, t).catch(() => {});
   }
   // "1"/"2" only picked the project: answer with a short welcome instead of sending "1" to the assistant
@@ -111,14 +126,15 @@ async function handle(env, b) {
   ]);
   if (gap) await env.DB.prepare('INSERT INTO ai_gaps (lead_id, question, reply, created_at, project) VALUES (?,?,?,?,?)').bind(lead.id, text, answer, t, project).run().catch(() => {});
 
-  await reply(env, phone, answer, lead.id);
+  await saveThread(env, ch.key, { last_bot_text: clean(answer, 4000), last_bot_at: now() });
+  await ch.send(answer, lead.id);
 
   if (handoff) {
-    await saveThread(env, phone, { paused_until: t + PAUSE_AFTER_HUMAN });
+    await saveThread(env, ch.key, { paused_until: t + PAUSE_AFTER_HUMAN });
     await env.DB.prepare('INSERT INTO requests (lead_id, kind, message, created_at) VALUES (?,?,?,?)')
-      .bind(lead.id, 'callback', clean(`WhatsApp (${PROJECTS[project].name}): ${text}`, 300), t).run().catch(() => {});
-    if (cfg.handoffEmail) await assign(env, phone, cfg.handoffEmail, lead.id);
-    await alert(env, `💬 WhatsApp hand-off — ${lead.name} (${phone}) · ${PROJECTS[project].name}: ${clean(text, 160)}`);
+      .bind(lead.id, 'callback', clean(`${ch.name} (${PROJECTS[project].name}): ${text}`, 300), t).run().catch(() => {});
+    if (ch.assign) await ch.assign(lead.id);
+    await alert(env, `💬 ${ch.name} hand-off — ${lead.name} (${phone}) · ${PROJECTS[project].name}: ${clean(text, 160)}`);
   }
 }
 
@@ -141,7 +157,8 @@ async function findOrCreateLead(env, phone, name, t) {
   return { id, name: name || 'WhatsApp enquiry' };
 }
 
-const thread = (env, phone) => env.DB.prepare('SELECT * FROM wa_threads WHERE phone=?').bind(phone).first();
+// Thread key: the 10-digit number for the Wati number, 'm' + number for the mobile number (Meta)
+const thread = (env, key) => env.DB.prepare('SELECT * FROM wa_threads WHERE phone=?').bind(key).first();
 
 async function saveThread(env, phone, f) {
   const cols = Object.keys(f);
@@ -163,8 +180,6 @@ async function reply(env, phone, text, leadId) {
   const payload = { target: `91${phone}`, text };
   const t0 = Date.now();
   let st = 0, out = '';
-  // Remember what the bot said, so its own "message sent" echo isn't mistaken for a team member stepping in
-  await saveThread(env, phone, { last_bot_text: clean(text, 4000), last_bot_at: now() });
   try {
     const res = await fetch(`${base}/api/ext/v3/conversations/messages/text`, {
       method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(payload),
@@ -209,7 +224,13 @@ export async function aiSettings(request, env) {
   const stats = await env.DB.prepare("SELECT COUNT(*) n, COUNT(DISTINCT lead_id) people FROM chats WHERE channel='whatsapp' AND role='user' AND ts>?").bind(t - 7 * 86400).first();
   const paused = await env.DB.prepare('SELECT COUNT(*) n FROM wa_threads WHERE paused_until>?').bind(t).first();
   const webhook = `${new URL(request.url).origin}/api/wati/inbound?key=${key}`;
-  return json({ ok: true, ai: { ...(await aiSettingsRaw(env)), webhook, superPhones: env.SUPER_ADMIN_PHONES || '', week: stats, paused: paused.n } });
+  let verify = await getSetting(env, 'wa_meta_verify');
+  if (!verify) { verify = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join(''); await putSetting(env, 'wa_meta_verify', verify, 'system'); }
+  const meta = {
+    mode: (await getSetting(env, 'wa_meta_mode')) || 'off', phoneId: await getSetting(env, 'wa_meta_phone_id'),
+    webhook: `${new URL(request.url).origin}/api/meta/whatsapp`, verify, ready: !!(env.META_APP_SECRET && env.META_WA_TOKEN),
+  };
+  return json({ ok: true, ai: { ...(await aiSettingsRaw(env)), webhook, meta, superPhones: env.SUPER_ADMIN_PHONES || '', week: stats, paused: paused.n } });
 }
 
 export async function saveAiSettings(request, env, me) {
@@ -224,6 +245,8 @@ export async function saveAiSettings(request, env, me) {
     if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return bad('Please enter a valid email for the Wati team member, or leave it blank.');
     await putSetting(env, 'wa_ai_handoff_email', e, me.code);
   }
+  if (['off', 'test', 'on'].includes(b.metaMode)) await putSetting(env, 'wa_meta_mode', b.metaMode, me.code);
+  if (typeof b.metaPhoneId === 'string') await putSetting(env, 'wa_meta_phone_id', b.metaPhoneId.replace(/\D/g, '').slice(0, 30), me.code);
   if (b.resume === true) await env.DB.prepare('UPDATE wa_threads SET paused_until=NULL').run();
   return aiSettings(request, env);
 }

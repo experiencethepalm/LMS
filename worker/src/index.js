@@ -7,6 +7,7 @@ import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
 import { askAssistant } from './chat.js';
 import { watiInbound } from './whatsapp.js';
+import { metaWebhook } from './meta.js';
 import { adminRoute, assignLead } from './admin.js';
 import { crmRoute, inviteOpen, pushLead, pushPending } from './crm.js';
 import { apiLog, loggedInbound } from './apilog.js';
@@ -62,6 +63,7 @@ async function route(request, env, ctx) {
   if (p === '/api/track' && m === 'POST') return track(request, env);
   if (p === '/api/chat' && m === 'POST') return chat(request, env);
   if (p === '/api/wati/inbound' && m === 'POST') return watiInbound(request, env, ctx);   // WhatsApp AI replies (Wati webhook)
+  if (p === '/api/meta/whatsapp' && (m === 'GET' || m === 'POST')) return metaWebhook(request, env, ctx);   // mobile number via Meta Cloud API
   if (p === '/api/request' && m === 'POST') return buyerRequest(request, env, ctx);
 
   if (p === '/api/inventory' && m === 'GET') {   // sales-gallery presenter, with an integration key
