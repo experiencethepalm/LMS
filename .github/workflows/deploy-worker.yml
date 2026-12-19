@@ -81,13 +81,15 @@ jobs:
           MSG91_AUTH_KEY: ${{ secrets.MSG91_AUTH_KEY }}
           MSG91_TEMPLATE_ID: ${{ secrets.MSG91_TEMPLATE_ID }}
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_WA_TOKEN: ${{ secrets.META_WA_TOKEN }}
         run: |
           EXISTING=$(npx wrangler secret list --format json 2>/dev/null || echo '[]')
           node -e '
             const crypto = require("crypto");
             const existing = JSON.parse(process.argv[1]).map((s) => s.name);
             const out = {};
-            for (const k of ["ADMIN_PASSWORD","SUPER_ADMIN_PHONE","ANTHROPIC_API_KEY","WATI_API_ENDPOINT","WATI_ACCESS_TOKEN","WA_ACCESS_TOKEN","WA_PHONE_NUMBER_ID","MSG91_AUTH_KEY","MSG91_TEMPLATE_ID","ALERT_WEBHOOK_URL"])
+            for (const k of ["ADMIN_PASSWORD","SUPER_ADMIN_PHONE","ANTHROPIC_API_KEY","WATI_API_ENDPOINT","WATI_ACCESS_TOKEN","WA_ACCESS_TOKEN","WA_PHONE_NUMBER_ID","MSG91_AUTH_KEY","MSG91_TEMPLATE_ID","ALERT_WEBHOOK_URL","META_APP_SECRET","META_WA_TOKEN"])
               if (process.env[k]) out[k] = process.env[k];
             // Signing key is generated once and kept, so buyer and staff logins survive redeploys
             if (!existing.includes("TOKEN_SECRET")) out.TOKEN_SECRET = crypto.randomBytes(32).toString("hex");

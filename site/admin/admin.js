@@ -983,7 +983,7 @@
     const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: 'Facebook ads', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
     const reply = JSON.stringify({ ok: true, result: 'created', crm_id: 'CRM-10234', lead_id: 128, link: siteUrl + '?i=k7m2qx' }, null, 2);
     const pst = push.stats || {};
-    const aiBox = ai ? `<form class="box form" id="aiF"><h4>WhatsApp AI replies (Wati)</h4>
+    const aiBox = ai ? `<form class="box form" id="aiF"><h4>WhatsApp AI replies: Ask The Palm</h4>
         <p class="small" style="margin:0 0 10px">The website assistant also answers messages on your Wati WhatsApp number, from the same AI knowledge. When someone asks for a site visit, a callback, the price or a person, it tells them the team will reply, adds a callback request here, and goes quiet in that chat for 24 hours. It also goes quiet for 24 hours whenever a team member writes in the chat from Wati.
         <br><b>Status:</b> ${ai.mode === 'on' ? '<span class="tag tag-ok">On for everyone</span>' : ai.mode === 'test' ? '<span class="tag">Testing</span>' : '<span class="tag">Off</span>'} · last 7 days: ${ai.week.n || 0} message${ai.week.n === 1 ? '' : 's'} from ${ai.week.people || 0} ${ai.week.people === 1 ? 'person' : 'people'}${ai.paused ? ` · ${ai.paused} chat${ai.paused === 1 ? '' : 's'} with the team` : ''}</p>
         <div class="grid2"><label>Replies<select name="mode">${[['off', 'Off'], ['test', 'Testing: only the numbers below'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${ai.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -991,6 +991,14 @@
         <div class="grid2"><label>Assign hand-offs to <i>(Wati team member email, optional)</i><input name="handoffEmail" value="${esc(ai.handoffEmail)}" placeholder="e.g. sales@thepalm.in"></label><span></span></div>
         <p class="small" style="margin:8px 0 4px"><b>Webhook URL for Wati</b> (Wati → Webhooks → Add Webhook, events: <i>Message Received</i> and <i>Session Message Sent</i>). Keep it private.</p>
         <span class="linkbox"><input readonly value="${esc(ai.webhook)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.webhook)}">Copy</button></span>
+        <h4 style="margin:16px 0 4px">Mobile WhatsApp Business number (Meta, no Wati)</h4>
+        <p class="small" style="margin:0 0 8px">Same assistant on your mobile number, connected straight to Meta while the WhatsApp Business app keeps working on the phone. When you reply from the phone, the bot stays quiet in that chat for 24 hours. Uses the same test numbers.
+        ${ai.meta.ready ? '' : '<br><b>Waiting for the Meta app keys</b> (META_APP_SECRET and META_WA_TOKEN in GitHub).'}</p>
+        <div class="grid2"><label>Replies<select name="metaMode">${[['off', 'Off'], ['test', 'Testing: only the test numbers'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${ai.meta.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Phone number ID <i>(from the Meta app, WhatsApp → API setup)</i><input name="metaPhoneId" value="${esc(ai.meta.phoneId)}" placeholder="e.g. 123456789012345"></label></div>
+        <p class="small" style="margin:8px 0 4px"><b>For the Meta app</b> (WhatsApp → Configuration → Webhook; subscribe to <i>messages</i> and <i>smb_message_echoes</i>)</p>
+        <div class="grid2"><label>Callback URL<span class="linkbox"><input readonly value="${esc(ai.meta.webhook)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.meta.webhook)}">Copy</button></span></label>
+        <label>Verify token<span class="linkbox"><input readonly value="${esc(ai.meta.verify)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.meta.verify)}">Copy</button></span></label></div>
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button>${ai.paused ? '<button type="button" class="btn ghost sm" id="aiResume">Let the AI answer all chats again</button>' : ''}</div>
       </form>` : '';
@@ -1054,7 +1062,7 @@ Authorization: Bearer plms_…</pre>
     if ($('#aiF')) bindCopy($('#aiF'));
     if ($('#aiF')) $('#aiF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
-      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ mode: f.elements.mode.value, testNumbers: f.elements.testNumbers.value, handoffEmail: f.elements.handoffEmail.value }) }); toast('Saved'); viewIntegrations(); }
+      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ mode: f.elements.mode.value, testNumbers: f.elements.testNumbers.value, handoffEmail: f.elements.handoffEmail.value, metaMode: f.elements.metaMode.value, metaPhoneId: f.elements.metaPhoneId.value }) }); toast('Saved'); viewIntegrations(); }
       catch (err) { $('.error', f).textContent = err.message; }
     };
     if ($('#aiResume')) $('#aiResume').onclick = async () => {
