@@ -239,3 +239,18 @@ CREATE TABLE IF NOT EXISTS inv_log (
   by_code     TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_inv_log ON inv_log(project, unit, id);
+
+-- WhatsApp AI replies (Wati): one row per WhatsApp chat
+CREATE TABLE IF NOT EXISTS wa_threads (
+  phone            TEXT PRIMARY KEY,     -- 10-digit mobile
+  project          TEXT,                 -- unity | altezza, once known
+  asked_project_at INTEGER,              -- when the bot asked "which project?"
+  paused_until     INTEGER,              -- bot stays quiet until then (a team member is handling the chat)
+  last_bot_text    TEXT,                 -- last thing the bot sent (to recognise its own "sent" echo)
+  last_bot_at      INTEGER
+);
+-- Wati message ids already handled (Wati can deliver a webhook more than once)
+CREATE TABLE IF NOT EXISTS wa_seen (
+  message_id TEXT PRIMARY KEY,
+  ts         INTEGER NOT NULL
+);

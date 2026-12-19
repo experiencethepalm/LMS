@@ -51,9 +51,25 @@ export async function teamUpdates(env) {
   } catch { return { content: '', created_at: null, created_by: null }; }
 }
 
-// Returns { reply, gap } — gap is true when the assistant flagged the question as outside its knowledge
-export async function askAssistant(env, history, project = 'unity') {
-  const system = project === 'altezza' ? buildAltezza() : buildSystem((await teamUpdates(env)).content);
+// Extra rules when the assistant answers on WhatsApp (via Wati) instead of on the project page.
+// They come last in the prompt and win over the page rules above.
+const whatsappRules = (project) => {
+  const site = project === 'altezza' ? 'https://altezza.thepalm.in' : 'https://unity.thepalm.in';
+  return `
+
+WHATSAPP CHANNEL (these rules override any rule above that mentions the page or its buttons):
+- You are replying on The Palm Group's WhatsApp number, not on the project page. The person may not have seen the page and has NOT verified there; treat them as an interested home buyer.
+- There are no buttons here. Instead of "Book visit", "Request callback" or "Share with family", say a team member will help them right here on WhatsApp.
+- For floor plans, photos, the brochure or the walkthrough, share the live digital brochure link: ${site} (they open it with a quick WhatsApp code). Never send or promise PDFs or images.
+- Keep replies short for a phone screen: at most about 70 words. Plain text only; no markdown or asterisks.
+- If they want a site visit, a callback or a call, ask about price, cost, payment, discounts, offers or availability, want to talk to a person, or are upset, reply politely that a team member will message them here shortly, and end your message with the exact token [[HANDOFF]] on its own.
+- Never ask them for documents, payments or personal details beyond their name and a preferred time to visit.`;
+};
+
+// Returns { reply, gap, handoff } — gap: the question was outside its knowledge; handoff: a person should take over (WhatsApp)
+export async function askAssistant(env, history, project = 'unity', channel = 'web') {
+  let system = project === 'altezza' ? buildAltezza() : buildSystem((await teamUpdates(env)).content);
+  if (channel === 'whatsapp') system += whatsappRules(project);
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -72,7 +88,8 @@ export async function askAssistant(env, history, project = 'unity') {
   const data = await res.json();
   const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
   const gap = /\[\[GAP\]\]/.test(text);
-  return { reply: text.replace(/\s*\[\[GAP\]\]\s*/g, ' ').trim(), gap };
+  const handoff = /\[\[HANDOFF\]\]/.test(text);
+  return { reply: text.replace(/\s*\[\[(GAP|HANDOFF)\]\]\s*/g, ' ').trim(), gap, handoff };
 }
 
 // ---------- Knowledge editor for super admins ("Teach Unity") ----------
