@@ -15,6 +15,7 @@ import { listKeys, createKey, revokeKey, pushSettings, savePushSettings, pushLea
 import { addLeads, waSettings, saveWaSettings, sendBrief } from './outreach.js';
 import { listLog } from './apilog.js';
 import { aiSettings, saveAiSettings } from './whatsapp.js';
+import { metaConnect } from './meta.js';
 import { PROJECTS } from './projects.js';
 import { inventoryAdmin } from './inventory.js';
 
@@ -72,6 +73,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
   if (p === '/api/admin/integrations/whatsapp' && m === 'POST') return isSuper ? saveWaSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp-ai' && m === 'GET') return isSuper ? aiSettings(request, env) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp-ai' && m === 'POST') return isSuper ? saveAiSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
+  if (p === '/api/admin/integrations/meta-connect' && m === 'POST') return isSuper ? metaConnect(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const wm = p.match(/^\/api\/admin\/leads\/(\d+)\/whatsapp$/);
   if (wm && m === 'POST') {
     if (me.role === 'channel_partner') return bad('Not allowed.', 403);
