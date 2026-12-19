@@ -15,7 +15,7 @@ import { json, bad, now, clean, normalisePhone, newShareId, sha256, readJson } f
 const PAUSE_AFTER_HUMAN = 24 * 3600;   // bot stays quiet in a chat for 24h after a team member writes or a hand-off
 const DAILY_LIMIT = 40;
 
-const ASK_PROJECT = 'Hello from The Palm Group! Which home are you asking about?\n\n1. The Palm Unity, Kudasan (3 & 4 BHK, under construction)\n2. The Palm ALTEZZA, Sargasan (3 BHK & 4 BHK Sky Villas, ready to move)\n\nJust reply 1 or 2.';
+const ASK_PROJECT = 'Hello! This is Ask The Palm, The Palm Group\'s assistant. Which home are you asking about?\n\n1. The Palm Unity, Kudasan (3 & 4 BHK, under construction)\n2. The Palm ALTEZZA, Sargasan (3 BHK & 4 BHK Sky Villas, ready to move)\n\nJust reply 1 or 2.';
 
 export async function watiInbound(request, env, ctx) {
   const url = new URL(request.url);
