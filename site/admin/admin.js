@@ -993,7 +993,12 @@
         <span class="linkbox"><input readonly value="${esc(ai.webhook)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.webhook)}">Copy</button></span>
         <h4 style="margin:16px 0 4px">Mobile WhatsApp Business number (Meta, no Wati)</h4>
         <p class="small" style="margin:0 0 8px">Same assistant on your mobile number, connected straight to Meta while the WhatsApp Business app keeps working on the phone. When you reply from the phone, the bot stays quiet in that chat for 24 hours. Uses the same test numbers.
-        ${ai.meta.ready ? '' : '<br><b>Waiting for the Meta app keys</b> (META_APP_SECRET and META_WA_TOKEN in GitHub).'}</p>
+        <br><b>Status:</b> ${ai.meta.connected ? `<span class="tag tag-ok">Connected</span> · WhatsApp account ${esc(ai.meta.wabaId || '—')} · number ID ${esc(ai.meta.phoneId || '—')}` : '<span class="tag">Not connected yet</span>'}</p>
+        <div class="grid2"><label>Meta App ID<input name="metaAppId" value="${esc(ai.meta.appId)}" placeholder="e.g. 1182818477630603"></label>
+        <label>Embedded Signup configuration ID<input name="metaConfigId" value="${esc(ai.meta.configId)}" placeholder="from Facebook Login for Business → Configurations"></label></div>
+        <div class="grid2"><label>App secret <i>(App settings → Basic)</i><input name="metaAppSecret" type="password" autocomplete="off" placeholder="${ai.meta.secretSet ? 'Saved — leave blank to keep' : 'Paste the app secret'}"></label>
+        <label>&nbsp;<button type="button" class="btn ghost sm" id="metaConnect"${ai.meta.appId && ai.meta.configId && ai.meta.secretSet ? '' : ' disabled'}>${ai.meta.connected ? 'Reconnect mobile number' : 'Connect mobile number'}</button></label></div>
+        <p class="small" id="metaMsg" style="margin:4px 0 0"></p>
         <div class="grid2"><label>Replies<select name="metaMode">${[['off', 'Off'], ['test', 'Testing: only the test numbers'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${ai.meta.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>Phone number ID <i>(from the Meta app, WhatsApp → API setup)</i><input name="metaPhoneId" value="${esc(ai.meta.phoneId)}" placeholder="e.g. 123456789012345"></label></div>
         <p class="small" style="margin:8px 0 4px"><b>For the Meta app</b> (WhatsApp → Configuration → Webhook; subscribe to <i>messages</i> and <i>smb_message_echoes</i>)</p>
@@ -1062,8 +1067,32 @@ Authorization: Bearer plms_…</pre>
     if ($('#aiF')) bindCopy($('#aiF'));
     if ($('#aiF')) $('#aiF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
-      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ mode: f.elements.mode.value, testNumbers: f.elements.testNumbers.value, handoffEmail: f.elements.handoffEmail.value, metaMode: f.elements.metaMode.value, metaPhoneId: f.elements.metaPhoneId.value }) }); toast('Saved'); viewIntegrations(); }
+      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ mode: f.elements.mode.value, testNumbers: f.elements.testNumbers.value, handoffEmail: f.elements.handoffEmail.value, metaMode: f.elements.metaMode.value, metaPhoneId: f.elements.metaPhoneId.value, metaAppId: f.elements.metaAppId.value, metaConfigId: f.elements.metaConfigId.value, metaAppSecret: f.elements.metaAppSecret.value }) }); toast('Saved'); viewIntegrations(); }
       catch (err) { $('.error', f).textContent = err.message; }
+    };
+    // Meta Embedded Signup popup → one-time code → our backend finishes the connection
+    if ($('#metaConnect')) $('#metaConnect').onclick = async () => {
+      const msg = $('#metaMsg'); msg.textContent = 'Opening Meta sign-up…';
+      try {
+        if (!window.FB) await new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = 'https://connect.facebook.net/en_US/sdk.js'; sc.async = true; sc.crossOrigin = 'anonymous'; sc.onload = ok; sc.onerror = () => fail(new Error('Could not load Meta sign-up. Check your internet or ad blocker.')); document.head.appendChild(sc); });
+        FB.init({ appId: ai.meta.appId, autoLogAppEvents: true, xfbml: false, version: 'v21.0' });
+        const ids = {};
+        const onMsg = (ev) => {
+          if (!/facebook\.com$/.test(new URL(ev.origin).hostname)) return;
+          try { const d = JSON.parse(ev.data); if (d.type === 'WA_EMBEDDED_SIGNUP') { if (d.data?.waba_id) ids.wabaId = d.data.waba_id; if (d.data?.phone_number_id) ids.phoneId = d.data.phone_number_id; if (/CANCEL/.test(d.event || '')) ids.cancelled = d.data?.current_step || true; } } catch {}
+        };
+        window.addEventListener('message', onMsg);
+        FB.login((res) => {
+          setTimeout(async () => {
+            window.removeEventListener('message', onMsg);
+            const code = res && res.authResponse && res.authResponse.code;
+            if (!code) { msg.textContent = ids.cancelled ? 'Sign-up was closed before it finished.' : 'Sign-up did not complete.'; return; }
+            msg.textContent = 'Finishing the connection…';
+            try { const r = await api('/api/admin/integrations/meta-connect', { method: 'POST', body: JSON.stringify({ code, ...ids }) }); toast('Mobile number connected'); msg.textContent = `Connected. Contacts sync: ${r.synced.contacts ? 'started' : 'failed'} · chat history sync: ${r.synced.history ? 'started' : 'failed'}.`; setTimeout(viewIntegrations, 1500); }
+            catch (err) { msg.textContent = err.message; }
+          }, 800);
+        }, { config_id: ai.meta.configId, response_type: 'code', override_default_response_type: true, extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' } });
+      } catch (err) { msg.textContent = err.message; }
     };
     if ($('#aiResume')) $('#aiResume').onclick = async () => {
       try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ resume: true }) }); toast('The AI will answer again'); viewIntegrations(); } catch (err) { toast(err.message); }

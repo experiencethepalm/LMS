@@ -228,8 +228,12 @@ export async function aiSettings(request, env) {
   if (!verify) { verify = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join(''); await putSetting(env, 'wa_meta_verify', verify, 'system'); }
   const meta = {
     mode: (await getSetting(env, 'wa_meta_mode')) || 'off', phoneId: await getSetting(env, 'wa_meta_phone_id'),
-    webhook: `${new URL(request.url).origin}/api/meta/whatsapp`, verify, ready: !!(env.META_APP_SECRET && env.META_WA_TOKEN),
+    webhook: `${new URL(request.url).origin}/api/meta/whatsapp`, verify,
+    appId: await getSetting(env, 'wa_meta_app_id'), configId: await getSetting(env, 'wa_meta_config_id'), wabaId: await getSetting(env, 'wa_meta_waba_id'),
+    secretSet: !!(env.META_APP_SECRET || (await getSetting(env, 'wa_meta_app_secret'))),
+    connected: !!(env.META_WA_TOKEN || (await getSetting(env, 'wa_meta_token'))),
   };
+  meta.ready = meta.secretSet && meta.connected;
   return json({ ok: true, ai: { ...(await aiSettingsRaw(env)), webhook, meta, superPhones: env.SUPER_ADMIN_PHONES || '', week: stats, paused: paused.n } });
 }
 
@@ -246,6 +250,9 @@ export async function saveAiSettings(request, env, me) {
     await putSetting(env, 'wa_ai_handoff_email', e, me.code);
   }
   if (['off', 'test', 'on'].includes(b.metaMode)) await putSetting(env, 'wa_meta_mode', b.metaMode, me.code);
+  if (typeof b.metaAppId === 'string') await putSetting(env, 'wa_meta_app_id', b.metaAppId.replace(/\D/g, '').slice(0, 30), me.code);
+  if (typeof b.metaConfigId === 'string') await putSetting(env, 'wa_meta_config_id', b.metaConfigId.replace(/\D/g, '').slice(0, 30), me.code);
+  if (typeof b.metaAppSecret === 'string' && b.metaAppSecret.trim()) await putSetting(env, 'wa_meta_app_secret', b.metaAppSecret.trim().slice(0, 100), me.code);
   if (typeof b.metaPhoneId === 'string') await putSetting(env, 'wa_meta_phone_id', b.metaPhoneId.replace(/\D/g, '').slice(0, 30), me.code);
   if (b.resume === true) await env.DB.prepare('UPDATE wa_threads SET paused_until=NULL').run();
   return aiSettings(request, env);
