@@ -1,6 +1,6 @@
 # The Palm ALTEZZA — approved knowledge for the AI assistant
 
-Edit this file to change what "Ask ALTEZZA" knows. Only put sales-approved facts here.
+Edit this file to change what "Ask The Palm" knows on the ALTEZZA page. Only put sales-approved facts here.
 Sources: ALTEZZA brochure, presentation plans (Dec 2026), Google Maps pin, page content.
 
 ## Project

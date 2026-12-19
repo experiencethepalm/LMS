@@ -134,7 +134,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     await env.DB.prepare('INSERT INTO knowledge_versions (content, note, created_at, created_by) VALUES (?,?,?,?)').bind(content, clean(b.note, 300) || null, now(), me.code).run();
     const ids = (Array.isArray(b.resolveGaps) ? b.resolveGaps : []).map(Number).filter(Boolean).slice(0, 50);
     for (const id of ids) await env.DB.prepare("UPDATE ai_gaps SET status='resolved', resolved_at=?, resolved_by=? WHERE id=?").bind(now(), me.code, id).run();
-    await log(env, me, 'knowledge_update', 'knowledge', null, clean(b.note, 200) || 'Updated Ask Unity knowledge');
+    await log(env, me, 'knowledge_update', 'knowledge', null, clean(b.note, 200) || 'Updated Ask The Palm knowledge');
     return json({ ok: true });
   }
   const gm = p.match(/^\/api\/admin\/knowledge\/gaps\/(\d+)$/);

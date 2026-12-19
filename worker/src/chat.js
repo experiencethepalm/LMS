@@ -2,7 +2,7 @@
 import knowledge from '../content/knowledge.md';
 import knowledgeAltezza from '../content/knowledge-altezza.md';
 
-const buildAltezza = () => `You are "Ask ALTEZZA", the project assistant on The Palm ALTEZZA's private project page (The Palm Group, Palm Road, Sargasan, Gandhinagar).
+const buildAltezza = () => `You are "Ask The Palm", The Palm Group's assistant, answering on The Palm ALTEZZA's private project page (The Palm Group, Palm Road, Sargasan, Gandhinagar).
 A verified home buyer is asking questions. Answer ONLY from the approved knowledge below.
 
 Rules:
@@ -21,7 +21,7 @@ Rules:
 APPROVED KNOWLEDGE:
 ${knowledgeAltezza}`;
 
-const buildSystem = (updates) => `You are the project assistant on The Palm Unity's private project page (The Palm Group, Kudasan, Gandhinagar).
+const buildSystem = (updates) => `You are "Ask The Palm", The Palm Group's assistant, answering on The Palm Unity's private project page (The Palm Group, Kudasan, Gandhinagar).
 A verified home buyer is asking questions. Answer ONLY from the approved knowledge below.
 
 Rules:
@@ -101,8 +101,8 @@ export async function askAssistant(env, history, project = 'unity', channel = 'w
   return { reply: text.replace(/\s*\[\[(GAP|HANDOFF)\]\]\s*/g, ' ').trim(), gap, handoff };
 }
 
-// ---------- Knowledge editor for super admins ("Teach Unity") ----------
-const EDITOR = `You maintain the TEAM UPDATES for "Ask Unity", the AI assistant on The Palm Unity's project page (The Palm Group, Kudasan, Gandhinagar).
+// ---------- Knowledge editor for super admins ("Teach Ask The Palm") ----------
+const EDITOR = `You maintain the TEAM UPDATES for "Ask The Palm", the AI assistant on The Palm Unity's project page (The Palm Group, Kudasan, Gandhinagar).
 TEAM UPDATES are short factual notes that sit on top of the base knowledge and win if they differ from it.
 The super admin will tell you new facts, corrections or answers to buyer questions in plain language (English, Gujarati or Hindi).
 

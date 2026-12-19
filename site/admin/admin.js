@@ -1096,7 +1096,7 @@ Authorization: Bearer plms_…</pre>
     if (list) out.push('</ul>');
     return out.join('');
   }
-  // Teach Unity: chat with an editor model that rewrites the "team updates" layer of the assistant's knowledge
+  // Teach Ask The Palm: chat with an editor model that rewrites the "team updates" layer of the assistant's knowledge
   let teach = { thread: [], draft: null, gapIds: [] };
   async function refreshGapBadge() {
     if (!isSuper()) return;
@@ -1126,18 +1126,18 @@ Authorization: Bearer plms_…</pre>
     $('#view').innerHTML = `
       <div class="kgrid">
         <div class="box">
-          <h4>Questions Unity couldn't answer ${d.gaps.length ? `<span class="tag tag-red">${d.gaps.length} open</span>` : ''}</h4>
-          ${gapRows || '<p class="small" style="margin:0">Nothing waiting. When a buyer asks something Unity doesn\'t know, it shows up here.</p>'}
+          <h4>Questions Ask The Palm couldn't answer ${d.gaps.length ? `<span class="tag tag-red">${d.gaps.length} open</span>` : ''}</h4>
+          ${gapRows || '<p class="small" style="margin:0">Nothing waiting. When a buyer asks something Ask The Palm doesn\'t know, it shows up here.</p>'}
         </div>
         <div class="box teach">
-          <h4>Teach Unity</h4>
-          <p class="small" style="margin:0 0 10px">Type new facts, corrections or answers the way you'd tell a colleague. Unity drafts the update; nothing changes until you tap Save.</p>
+          <h4>Teach Ask The Palm</h4>
+          <p class="small" style="margin:0 0 10px">Type new facts, corrections or answers the way you'd tell a colleague. Ask The Palm drafts the update; nothing changes until you tap Save.</p>
           <div class="tchat" id="tchat"></div>
           <form id="tform" class="tform"><textarea id="tmsg" rows="3" placeholder="e.g. Possession is planned for December 2028."></textarea><button class="btn primary sm" id="tsend">Send</button></form>
         </div>
       </div>
       <div class="box kn"><h4 style="margin-top:0">Team updates <span class="small">${d.updatedAt ? `· last saved ${ago(d.updatedAt)}` : ''}</span></h4>
-        ${current ? md(current) : '<p class="small">No team updates yet. Anything you teach Unity appears here, and takes priority over the base knowledge below.</p>'}
+        ${current ? md(current) : '<p class="small">No team updates yet. Anything you teach Ask The Palm appears here, and takes priority over the base knowledge below.</p>'}
       </div>
       <details class="box kn"><summary><b>Base knowledge</b> <span class="small">· from the project documents</span></summary>${md(base)}</details>`;
 
@@ -1146,13 +1146,13 @@ Authorization: Bearer plms_…</pre>
       chatEl.innerHTML = teach.thread.map((t) => `<div class="tm ${t.role}">${t.html || esc(t.content)}</div>`).join('') +
         (teach.draft ? `<div class="tm draft"><b>Proposed change</b>${teach.draft.summary ? `<p>${esc(teach.draft.summary)}</p>` : ''}
           ${(() => { const df = lineDiff(current, teach.draft.updates); return (df.added.length ? `<div class="df add">${df.added.map((x) => `<div>+ ${esc(x.replace(/^[-*]\s*/, ''))}</div>`).join('')}</div>` : '') + (df.removed.length ? `<div class="df del">${df.removed.map((x) => `<div>− ${esc(x.replace(/^[-*]\s*/, ''))}</div>`).join('')}</div>` : '') || '<p class="small">No change to the knowledge.</p>'; })()}
-          <div class="btnrow"><button class="btn primary sm" id="tsave">Save to Ask Unity</button><button class="btn ghost sm" id="tdiscard">Discard</button></div></div>` : '');
+          <div class="btnrow"><button class="btn primary sm" id="tsave">Save to Ask The Palm</button><button class="btn ghost sm" id="tdiscard">Discard</button></div></div>` : '');
       chatEl.scrollTop = chatEl.scrollHeight;
       if ($('#tsave')) $('#tsave').onclick = async (e) => {
         e.target.disabled = true;
         try {
           await api('/api/admin/knowledge/save', { method: 'POST', body: JSON.stringify({ updates: teach.draft.updates, note: teach.draft.summary, resolveGaps: teach.gapIds }) });
-          toast('Saved. Ask Unity knows this now.');
+          toast('Saved. Ask The Palm knows this now.');
           teach = { thread: [], draft: null, gapIds: [] };
           viewKnowledge(); refreshGapBadge();
         } catch (err) { toast(err.message); e.target.disabled = false; }
