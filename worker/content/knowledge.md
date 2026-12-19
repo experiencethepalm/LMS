@@ -81,15 +81,15 @@ The Work Lounge, The Fitness Studio, The Pool Deck, Guest Suites, Kid's Play Zon
 - Penthouses are the top-floor versions of Bliss, Zeal and Nova with a private open terrace; Zeal and Nova Penthouse terraces have a jhula.
 
 ## Specifications (from the brochure)
-- Wall finish: Internal: smooth-finish mala plaster with putty; External: double-coat sand-faced plaster or texture finish.
-- Flooring: Vitrified tile flooring in all rooms.
-- Kitchen: Polished natural granite platform with sink; Glazed tile dado above the platform up to lintel level.
-- Doors: Decorative main door with a lock from a reputed company; Internal laminated flush doors.
-- Windows: Aluminium-section sliding windows with glass and stone jambs.
-- Toilets: Ceramic tile flooring in all toilets; Glazed tile dado.
-- Plumbing: Concealed plumbing with good-quality UPVC and CPVC pipes; C.P. fittings and sanitary ware of a reputed brand.
-- Electrification: Meter, MCB and ELCB tripper; Concealed wiring with adequate points and quality fittings.
-- Paint: Exterior acrylic paint; Internal walls in putty finish.
+- Structure: RCC: earthquake-resistant RCC frame structure; Masonry: AAC blocks / red bricks / fly ash bricks.
+- Wall finish: Internal: single-coat mala plaster with putty finish on walls; exposed RCC finish on slabs; External: double-coat sand-faced plaster or texture plaster with acrylic paint.
+- Flooring: Vitrified tile flooring in all rooms and balcony; Kitchen platform in granite / artificial stone with sink; Vitrified tile flooring in wash area and bathrooms; Lintel-height tile dado in bathrooms.
+- Doors and windows: Decorative main door with one-side veneer finish and exclusive fittings; Aluminium-section sliding windows with glass and stone jambs.
+- Electrification: Three-phase concealed electrical wiring with adequate electrical points and quality fittings; Distribution box with required MCBs / ELCBs for safety and protection.
+- Plumbing: CPVC / UPVC cold and hot water supply pipes with suspended plumbing lines; CP fittings and sanitaryware of a reputed brand.
+- Lift: Four smart lifts in the residential building.
+- Terrace: Open terrace finished with suitable waterproofing and China mosaic / tile flooring.
+- Specifications are indicative and subject to change as per requirements or expert recommendations; marginal variations may be necessary during construction. Furniture, soft furnishings, gadgets, landscaping and artistic works shown in images are artistic representations, not part of the deliverables. GST and other government duties/taxes are extra, at actuals. Changes to the external elevation or structure by members are not permitted during or after completion. Any dispute falls under Gandhinagar court jurisdiction.
 
 ## Where each unit type is in the tower
 - Pure (3 BHK): 2nd to 11th floor, units E and F (e.g. 2-E, 2-F).

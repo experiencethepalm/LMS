@@ -870,64 +870,59 @@
  ],
  "specifications": [
   {
+   "item": "Structure",
+   "detail": [
+    "RCC: earthquake-resistant RCC frame structure",
+    "Masonry: AAC blocks / red bricks / fly ash bricks"
+   ]
+  },
+  {
    "item": "Wall finish",
    "detail": [
-    "Internal: smooth-finish mala plaster with putty",
-    "External: double-coat sand-faced plaster or texture finish"
+    "Internal: single-coat mala plaster with putty finish on walls; exposed RCC finish on slabs",
+    "External: double-coat sand-faced plaster or texture plaster with acrylic paint"
    ]
   },
   {
    "item": "Flooring",
    "detail": [
-    "Vitrified tile flooring in all rooms"
+    "Vitrified tile flooring in all rooms and balcony",
+    "Kitchen platform in granite / artificial stone with sink",
+    "Vitrified tile flooring in wash area and bathrooms",
+    "Lintel-height tile dado in bathrooms"
    ]
   },
   {
-   "item": "Kitchen",
+   "item": "Doors and windows",
    "detail": [
-    "Polished natural granite platform with sink",
-    "Glazed tile dado above the platform up to lintel level"
-   ]
-  },
-  {
-   "item": "Doors",
-   "detail": [
-    "Decorative main door with a lock from a reputed company",
-    "Internal laminated flush doors"
-   ]
-  },
-  {
-   "item": "Windows",
-   "detail": [
+    "Decorative main door with one-side veneer finish and exclusive fittings",
     "Aluminium-section sliding windows with glass and stone jambs"
-   ]
-  },
-  {
-   "item": "Toilets",
-   "detail": [
-    "Ceramic tile flooring in all toilets",
-    "Glazed tile dado"
-   ]
-  },
-  {
-   "item": "Plumbing",
-   "detail": [
-    "Concealed plumbing with good-quality UPVC and CPVC pipes",
-    "C.P. fittings and sanitary ware of a reputed brand"
    ]
   },
   {
    "item": "Electrification",
    "detail": [
-    "Meter, MCB and ELCB tripper",
-    "Concealed wiring with adequate points and quality fittings"
+    "Three-phase concealed electrical wiring with adequate electrical points and quality fittings",
+    "Distribution box with required MCBs / ELCBs for safety and protection"
    ]
   },
   {
-   "item": "Paint",
+   "item": "Plumbing",
    "detail": [
-    "Exterior acrylic paint",
-    "Internal walls in putty finish"
+    "CPVC / UPVC cold and hot water supply pipes with suspended plumbing lines",
+    "CP fittings and sanitaryware of a reputed brand"
+   ]
+  },
+  {
+   "item": "Lift",
+   "detail": [
+    "Four smart lifts in the residential building"
+   ]
+  },
+  {
+   "item": "Terrace",
+   "detail": [
+    "Open terrace finished with suitable waterproofing and China mosaic / tile flooring"
    ]
   }
  ],
