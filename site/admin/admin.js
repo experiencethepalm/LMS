@@ -977,13 +977,24 @@
   }
 
   async function viewIntegrations() {
-    const [d, pu, wr] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp')]);
-    const push = pu.push, wa = wr.wa;
+    const [d, pu, wr, ar] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp'), api('/api/admin/integrations/whatsapp-ai').catch(() => null)]);
+    const push = pu.push, wa = wr.wa, ai = ar && ar.ai;
     const base = C.API_BASE;
     const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: 'Facebook ads', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
     const reply = JSON.stringify({ ok: true, result: 'created', crm_id: 'CRM-10234', lead_id: 128, link: siteUrl + '?i=k7m2qx' }, null, 2);
     const pst = push.stats || {};
-    $('#view').innerHTML = `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
+    const aiBox = ai ? `<form class="box form" id="aiF"><h4>WhatsApp AI replies (Wati)</h4>
+        <p class="small" style="margin:0 0 10px">The website assistant also answers messages on your Wati WhatsApp number, from the same AI knowledge. When someone asks for a site visit, a callback, the price or a person, it tells them the team will reply, adds a callback request here, and goes quiet in that chat for 24 hours. It also goes quiet for 24 hours whenever a team member writes in the chat from Wati.
+        <br><b>Status:</b> ${ai.mode === 'on' ? '<span class="tag tag-ok">On for everyone</span>' : ai.mode === 'test' ? '<span class="tag">Testing</span>' : '<span class="tag">Off</span>'} · last 7 days: ${ai.week.n || 0} message${ai.week.n === 1 ? '' : 's'} from ${ai.week.people || 0} ${ai.week.people === 1 ? 'person' : 'people'}${ai.paused ? ` · ${ai.paused} chat${ai.paused === 1 ? '' : 's'} with the team` : ''}</p>
+        <div class="grid2"><label>Replies<select name="mode">${[['off', 'Off'], ['test', 'Testing: only the numbers below'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${ai.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Test numbers <i>(super admins are always included)</i><input name="testNumbers" value="${esc(ai.testNumbers)}" placeholder="e.g. 9876543210, 9898989898"></label></div>
+        <div class="grid2"><label>Assign hand-offs to <i>(Wati team member email, optional)</i><input name="handoffEmail" value="${esc(ai.handoffEmail)}" placeholder="e.g. sales@thepalm.in"></label><span></span></div>
+        <p class="small" style="margin:8px 0 4px"><b>Webhook URL for Wati</b> (Wati → Webhooks → Add Webhook, events: <i>Message Received</i> and <i>Session Message Sent</i>). Keep it private.</p>
+        <span class="linkbox"><input readonly value="${esc(ai.webhook)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.webhook)}">Copy</button></span>
+        <p class="error"></p>
+        <div class="btnrow"><button class="btn primary sm">Save</button>${ai.paused ? '<button type="button" class="btn ghost sm" id="aiResume">Let the AI answer all chats again</button>' : ''}</div>
+      </form>` : '';
+    $('#view').innerHTML = aiBox + `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
         <p class="small" style="margin:0 0 10px">Used by the “Send project brief” button. It sends your approved Wati template with the client's first name and their personal link to unity.thepalm.in (their visits are then tracked against them).
         <br><b>Status:</b> ${wa.template ? `<span class="tag tag-ok">On</span> · template <code>${esc(wa.template)}</code> · ${wa.sent} client${wa.sent === 1 ? '' : 's'} sent` : '<span class="tag">Not set up</span>'}</p>
         <div class="grid2"><label>Template name <i>(exactly as in Wati)</i><input name="template" value="${esc(wa.template)}" placeholder="e.g. unity_project_brief"></label><span></span></div>
@@ -1040,6 +1051,15 @@ ${esc(JSON.stringify({ cp_id: 'C234095', cp_code: 'CP0013', name: 'Raj Shukla', 
         <pre>GET ${esc(base)}/api/crm/channel-partners/C234095
 Authorization: Bearer plms_…</pre>
       </div>`;
+    if ($('#aiF')) bindCopy($('#aiF'));
+    if ($('#aiF')) $('#aiF').onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target;
+      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ mode: f.elements.mode.value, testNumbers: f.elements.testNumbers.value, handoffEmail: f.elements.handoffEmail.value }) }); toast('Saved'); viewIntegrations(); }
+      catch (err) { $('.error', f).textContent = err.message; }
+    };
+    if ($('#aiResume')) $('#aiResume').onclick = async () => {
+      try { await api('/api/admin/integrations/whatsapp-ai', { method: 'POST', body: JSON.stringify({ resume: true }) }); toast('The AI will answer again'); viewIntegrations(); } catch (err) { toast(err.message); }
+    };
     $('#waF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
       try { await api('/api/admin/integrations/whatsapp', { method: 'POST', body: JSON.stringify({ template: f.elements.template.value, nameParam: f.elements.nameParam.value, linkParam: f.elements.linkParam.value }) }); toast('Saved'); viewIntegrations(); }
