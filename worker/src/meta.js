@@ -29,9 +29,13 @@ export async function metaWebhook(request, env, ctx) {
   }
   const raw = await request.text();
   const secret = await appSecret(env);
-  if (!secret || !(await signatureOk(secret, raw, request.headers.get('x-hub-signature-256')))) return bad('Unauthorized', 401);
+  const sigOk = !!secret && (await signatureOk(secret, raw, request.headers.get('x-hub-signature-256')));
   let b = {};
   try { b = JSON.parse(raw); } catch {}
+  // Log inbound webhooks (message text cut short) so delivery problems show in the debug console
+  const kinds = (b.entry || []).flatMap((e) => (e.changes || []).map((c) => `${c.field}:${c.value?.metadata?.phone_number_id || ''}:${(c.value?.messages || []).length}m/${(c.value?.statuses || []).length}s`));
+  ctx.waitUntil(apiLog(env, { direction: 'in', service: 'Meta → us (webhook)', url: '/api/meta/whatsapp', request: kinds.join(' ') || raw.slice(0, 300), status: sigOk ? 200 : 401, response: sigOk ? '' : (secret ? 'bad signature (check app secret)' : 'no app secret saved') }));
+  if (!sigOk) return bad('Unauthorized', 401);
   ctx.waitUntil(handle(env, b).catch((e) => console.error('meta inbound', e)));
   return json({ ok: true });
 }
