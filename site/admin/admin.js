@@ -109,10 +109,11 @@
       me = r.user; siteUrl = r.siteUrl || location.origin + '/';
     } catch { return; }
     $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden');
-    $('#who').innerHTML = `<span class="who-full">${esc(me.name)} · <span class="role ${me.role}">${ROLES[me.role]}</span> · <a href="#" class="lnk" data-logout>Sign out</a></span>
+    $('#who').innerHTML = `<span class="who-full">${esc(me.name)} · <span class="role ${me.role}">${ROLES[me.role]}</span> · <a href="#" class="lnk" id="recLink">${recOn() ? 'Show private info' : 'Hide private info'}</a> · <a href="#" class="lnk" data-logout>Sign out</a></span>
       <button class="avatar" id="avatarBtn" aria-label="Account">${esc((me.name || '?').trim().charAt(0).toUpperCase())}</button>
       <div class="acct hidden" id="acctMenu"><b>${esc(me.name)}</b><span class="role ${me.role}">${ROLES[me.role]}</span><span class="small">+91 ${esc(me.phone || '')}</span><label class="small" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="recToggle" style="width:auto"${recOn() ? ' checked' : ''}> Hide private info (for screen recording)</label><a href="#" class="btn ghost sm" data-logout>Sign out</a></div>`;
     $('#recToggle').onchange = (e) => setRec(e.target.checked);
+    $('#recLink').onclick = (e) => { e.preventDefault(); setRec(!recOn()); e.currentTarget.textContent = recOn() ? 'Show private info' : 'Hide private info'; if ($('#recToggle')) $('#recToggle').checked = recOn(); };
     applyRec();
     $$('[data-logout]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); logout(); }));
     $('#avatarBtn').onclick = (e) => { e.stopPropagation(); $('#acctMenu').classList.toggle('hidden'); };
