@@ -82,6 +82,27 @@
   $('#changePhone').onclick = (e) => { e.preventDefault(); $('#codeForm').classList.add('hidden'); $('#phoneForm').classList.remove('hidden'); };
   function logout() { store.del('unity_staff'); token = null; location.reload(); }
 
+  // ---------- Recording mode: hides phone numbers, names, secrets and IDs for screen recordings ----------
+  const REC_KEY = 'palm_rec_mode';
+  const PHONE_RE = /(\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
+  let recObs = null;
+  function recOn() { try { return localStorage.getItem(REC_KEY) === '1'; } catch { return false; } }
+  function maskText(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    while (w.nextNode()) { const n = w.currentNode; if (n.parentElement && /SCRIPT|STYLE/.test(n.parentElement.tagName)) continue; PHONE_RE.lastIndex = 0; if (PHONE_RE.test(n.nodeValue)) hits.push(n); }
+    hits.forEach((n) => { n.nodeValue = n.nodeValue.replace(PHONE_RE, (m) => (m.trim().startsWith('+') || /^91/.test(m) ? '+91 ' : '') + '••••• •••' + m.replace(/\D/g, '').slice(-2)); });
+  }
+  function applyRec() {
+    const on = recOn();
+    document.body.classList.toggle('rec', on);
+    let badge = $('#recBadge');
+    if (on && !badge) { badge = document.createElement('div'); badge.id = 'recBadge'; badge.textContent = 'Private info hidden'; document.body.appendChild(badge); }
+    if (!on && badge) badge.remove();
+    if (on && !recObs) { maskText(document.body); recObs = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) maskText(n); else if (n.nodeType === 3 && n.parentElement) maskText(n.parentElement); }))); recObs.observe(document.body, { childList: true, subtree: true }); }
+  }
+  function setRec(on) { try { localStorage.setItem(REC_KEY, on ? '1' : '0'); } catch {} if (on) applyRec(); else location.reload(); }
+
   async function start() {
     try {
       const r = await api('/api/admin/me');
@@ -90,7 +111,9 @@
     $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden');
     $('#who').innerHTML = `<span class="who-full">${esc(me.name)} · <span class="role ${me.role}">${ROLES[me.role]}</span> · <a href="#" class="lnk" data-logout>Sign out</a></span>
       <button class="avatar" id="avatarBtn" aria-label="Account">${esc((me.name || '?').trim().charAt(0).toUpperCase())}</button>
-      <div class="acct hidden" id="acctMenu"><b>${esc(me.name)}</b><span class="role ${me.role}">${ROLES[me.role]}</span><span class="small">+91 ${esc(me.phone || '')}</span><a href="#" class="btn ghost sm" data-logout>Sign out</a></div>`;
+      <div class="acct hidden" id="acctMenu"><b>${esc(me.name)}</b><span class="role ${me.role}">${ROLES[me.role]}</span><span class="small">+91 ${esc(me.phone || '')}</span><label class="small" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="recToggle" style="width:auto"${recOn() ? ' checked' : ''}> Hide private info (for screen recording)</label><a href="#" class="btn ghost sm" data-logout>Sign out</a></div>`;
+    $('#recToggle').onchange = (e) => setRec(e.target.checked);
+    applyRec();
     $$('[data-logout]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); logout(); }));
     $('#avatarBtn').onclick = (e) => { e.stopPropagation(); $('#acctMenu').classList.toggle('hidden'); };
     document.addEventListener('click', (e) => { if (!e.target.closest('#acctMenu')) $('#acctMenu')?.classList.add('hidden'); });
@@ -993,7 +1016,7 @@
         <span class="linkbox"><input readonly value="${esc(ai.webhook)}"><button type="button" class="btn ghost xs" data-copy="${esc(ai.webhook)}">Copy</button></span>
         <h4 style="margin:16px 0 4px">Mobile WhatsApp Business number (Meta, no Wati)</h4>
         <p class="small" style="margin:0 0 8px">Same assistant on your mobile number, connected straight to Meta while the WhatsApp Business app keeps working on the phone. When you reply from the phone, the bot stays quiet in that chat for 24 hours. Uses the same test numbers.
-        <br><b>Status:</b> ${ai.meta.connected ? `<span class="tag tag-ok">Connected</span> · WhatsApp account ${esc(ai.meta.wabaId || '—')} · number ID ${esc(ai.meta.phoneId || '—')}` : '<span class="tag">Not connected yet</span>'}</p>
+        <br><b>Status:</b> ${ai.meta.connected ? `<span class="tag tag-ok">Connected</span> · WhatsApp account <span class="sens">${esc(ai.meta.wabaId || '—')}</span> · number ID <span class="sens">${esc(ai.meta.phoneId || '—')}</span>` : '<span class="tag">Not connected yet</span>'}</p>
         <div class="grid2"><label>Meta App ID<input name="metaAppId" value="${esc(ai.meta.appId)}" placeholder="e.g. 1182818477630603"></label>
         <label>Embedded Signup configuration ID<input name="metaConfigId" value="${esc(ai.meta.configId)}" placeholder="from Facebook Login for Business → Configurations"></label></div>
         <div class="grid2"><label>App secret <i>(App settings → Basic)</i><input name="metaAppSecret" type="password" autocomplete="off" placeholder="${ai.meta.secretSet ? 'Saved — leave blank to keep' : 'Paste the app secret'}"></label>
@@ -1034,7 +1057,7 @@
         <p class="small" style="margin:0 0 10px">${d.linked} client${d.linked === 1 ? '' : 's'} linked to CRM lead IDs.</p>
         <div id="keyNew"></div>
         <div class="btnrow" style="margin-bottom:8px"><input id="keyName" placeholder="Key name, e.g. Our CRM" style="max-width:240px"><button class="btn primary sm" id="mkKey">Create API key</button></div>
-        ${d.keys.map((k) => `<div class="tl"><span><b>${esc(k.name)}</b> · ${esc(k.prefix)}… ${k.active ? '' : '<span class="tag">Revoked</span>'}<br><span class="small">Created ${when(k.created_at)} by ${esc(k.created_by_name || '—')} · last used ${k.last_used ? ago(k.last_used) : 'never'}</span></span><span>${k.active ? `<button class="btn ghost xs" data-revoke="${k.id}">Revoke</button>` : ''}</span></div>`).join('') || '<p class="small" style="margin:0">No API keys yet.</p>'}
+        ${d.keys.map((k) => `<div class="tl"><span><b>${esc(k.name)}</b> · <span class="sens">${esc(k.prefix)}…</span> ${k.active ? '' : '<span class="tag">Revoked</span>'}<br><span class="small">Created ${when(k.created_at)} by ${esc(k.created_by_name || '—')} · last used ${k.last_used ? ago(k.last_used) : 'never'}</span></span><span>${k.active ? `<button class="btn ghost xs" data-revoke="${k.id}">Revoke</button>` : ''}</span></div>`).join('') || '<p class="small" style="margin:0">No API keys yet.</p>'}
       </div>
       <div class="box kn"><h4>For your CRM developer</h4>
         <p><b>1. Create a lead</b> — call this whenever a lead is created in the CRM. Sending the same <code>crm_id</code> again updates that lead instead of duplicating it.</p>
