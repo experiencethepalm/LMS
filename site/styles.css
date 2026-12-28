@@ -67,7 +67,13 @@ input, select, textarea { font: inherit; padding: 12px 14px; border: 1px solid v
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--sand); outline-offset: 0; border-color: transparent; }
 .phone { display: flex; border: 1px solid var(--line); border-radius: 10px; background: #FCFBF8; overflow: hidden; }
 .phone span { padding: 12px 10px 12px 14px; color: var(--muted); border-right: 1px solid var(--line); }
-.phone input { border: 0; border-radius: 0; }
+.phone input { border: 0; border-radius: 0; min-width: 0; }
+/* country code: the native list sits invisibly over the short "+91" */
+.dial { position: relative; flex: none; display: flex; }
+.dial span { padding-right: 28px; color: var(--ink); }
+.dial::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.dial select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.dial:focus-within { outline: 2px solid var(--sand); outline-offset: -2px; border-radius: 10px 0 0 10px; }
 .consent { grid-template-columns: 20px 1fr; align-items: start; font-weight: 400; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .consent input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--green); }
 .code-input { font-size: 28px; letter-spacing: .5em; text-align: center; padding: 14px; }

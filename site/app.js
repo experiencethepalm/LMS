@@ -51,13 +51,13 @@
   };
   let token = store.get('unity_token') || shared.get();
   if (token) shared.set(token);
-  let phone = '';
+  let phone = '', e164 = '';
 
   // ---------- Google Ads conversion: first WhatsApp verification only ----------
-  function reportConversion(phone, leadId) {
+  function reportConversion(e164, leadId) {
     if (typeof window.gtag !== 'function') return;
     try {
-      gtag('set', 'user_data', { phone_number: '+91' + phone });            // enhanced conversions (hashed by Google's tag)
+      gtag('set', 'user_data', { phone_number: e164 });            // enhanced conversions (hashed by Google's tag)
       gtag('event', 'generate_lead', { method: 'whatsapp_verification' });
       if (C.ADS_CONVERSION) gtag('event', 'conversion', { send_to: C.ADS_CONVERSION, transaction_id: 'lead-' + leadId });
     } catch {}
@@ -118,14 +118,52 @@
     return data;
   }
 
+  // ---------- country code (India unless the visitor picks another) ----------
+  const DIAL = { AF: 93, AL: 355, DZ: 213, AS: 1684, AD: 376, AO: 244, AI: 1264, AG: 1268, AR: 54, AM: 374, AW: 297, AU: 61, AT: 43, AZ: 994, BS: 1242, BH: 973, BD: 880, BB: 1246, BY: 375, BE: 32, BZ: 501, BJ: 229, BM: 1441, BT: 975, BO: 591, BA: 387, BW: 267, BR: 55, BN: 673, BG: 359, BF: 226, BI: 257, KH: 855, CM: 237, CA: 1, CV: 238, KY: 1345, CF: 236, TD: 235, CL: 56, CN: 86, CO: 57, KM: 269, CG: 242, CD: 243, CR: 506, CI: 225, HR: 385, CU: 53, CW: 599, CY: 357, CZ: 420, DK: 45, DJ: 253, DM: 1767, DO: 1809, EC: 593, EG: 20, SV: 503, GQ: 240, ER: 291, EE: 372, SZ: 268, ET: 251, FJ: 679, FI: 358, FR: 33, GF: 594, PF: 689, GA: 241, GM: 220, GE: 995, DE: 49, GH: 233, GI: 350, GR: 30, GL: 299, GD: 1473, GP: 590, GU: 1671, GT: 502, GN: 224, GW: 245, GY: 592, HT: 509, HN: 504, HK: 852, HU: 36, IS: 354, IN: 91, ID: 62, IR: 98, IQ: 964, IE: 353, IL: 972, IT: 39, JM: 1876, JP: 81, JO: 962, KZ: 7, KE: 254, KW: 965, KG: 996, LA: 856, LV: 371, LB: 961, LS: 266, LR: 231, LY: 218, LI: 423, LT: 370, LU: 352, MO: 853, MG: 261, MW: 265, MY: 60, MV: 960, ML: 223, MT: 356, MQ: 596, MR: 222, MU: 230, MX: 52, MD: 373, MC: 377, MN: 976, ME: 382, MS: 1664, MA: 212, MZ: 258, MM: 95, NA: 264, NP: 977, NL: 31, NC: 687, NZ: 64, NI: 505, NE: 227, NG: 234, MK: 389, NO: 47, OM: 968, PK: 92, PS: 970, PA: 507, PG: 675, PY: 595, PE: 51, PH: 63, PL: 48, PT: 351, PR: 1787, QA: 974, RE: 262, RO: 40, RU: 7, RW: 250, KN: 1869, LC: 1758, VC: 1784, WS: 685, SM: 378, SA: 966, SN: 221, RS: 381, SC: 248, SL: 232, SG: 65, SK: 421, SI: 386, SB: 677, SO: 252, ZA: 27, KR: 82, SS: 211, ES: 34, LK: 94, SD: 249, SR: 597, SE: 46, CH: 41, SY: 963, TW: 886, TJ: 992, TZ: 255, TH: 66, TL: 670, TG: 228, TO: 676, TT: 1868, TN: 216, TR: 90, TM: 993, TC: 1649, UG: 256, UA: 380, AE: 971, GB: 44, US: 1, UY: 598, UZ: 998, VU: 678, VE: 58, VN: 84, VG: 1284, VI: 1340, YE: 967, ZM: 260, ZW: 263 };
+  const NEAR = ['IN', 'AE', 'US', 'GB', 'CA', 'AU', 'SG', 'NZ', 'QA', 'KW', 'OM', 'BH', 'SA', 'KE', 'DE'];   // where most NRIs live, shown first
+  const dialSel = $('#dialCode'), telInput = $('#detailsForm').elements.phone;
+  const dialCode = () => String(DIAL[dialSel.value]);
+  {
+    let names; try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch {}
+    const label = (c) => { try { return names.of(c); } catch { return c; } };
+    const group = (title, codes) => {
+      const g = document.createElement('optgroup'); g.label = title;
+      codes.forEach((c) => g.append(new Option(`${label(c)} (+${DIAL[c]})`, c)));
+      return g;
+    };
+    const rest = Object.keys(DIAL).filter((c) => !NEAR.includes(c)).sort((a, b) => label(a).localeCompare(label(b)));
+    dialSel.replaceChildren(group('Common', NEAR), group('All countries', rest));
+    dialSel.value = 'IN';
+  }
+  function showDial() {
+    $('#dialShown').textContent = `+${dialCode()}`;
+    telInput.placeholder = dialSel.value === 'IN' ? '98765 43210' : 'Mobile number';
+  }
+  // A number typed or filled in as "+44 7911…" picks its own country
+  function syncCountry() {
+    const v = telInput.value.trim();
+    if (!/^(\+|00)/.test(v)) return;
+    const d = v.replace(/\D/g, '').replace(/^00/, '');
+    const hit = [dialSel.value, ...NEAR, ...Object.keys(DIAL)].filter((c) => d.startsWith(String(DIAL[c])))
+      .reduce((a, c) => (!a || String(DIAL[c]).length > String(DIAL[a]).length ? c : a), null);
+    if (!hit) return;
+    dialSel.value = hit; telInput.value = d.slice(dialCode().length); showDial();
+  }
+  dialSel.addEventListener('change', () => { showDial(); telInput.focus(); });
+  telInput.addEventListener('change', syncCountry);
+  showDial();
+
   // ---------- gate ----------
   $('#detailsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target, err = $('#detailsError'), btn = f.querySelector('button');
     err.textContent = '';
-    phone = f.elements.phone.value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0/, '');
+    syncCountry();
+    const abroad = dialSel.value !== 'IN';
+    const digits = f.elements.phone.value.replace(/\D/g, '');
+    phone = abroad ? `+${dialCode()}${digits}` : digits.replace(/^91(?=\d{10}$)/, '').replace(/^0/, '');
     if (f.elements.name.value.trim().length < 2) return (err.textContent = 'Please enter your full name.');
-    if (!/^[6-9]\d{9}$/.test(phone)) return (err.textContent = 'Please enter a valid 10-digit mobile number.');
+    if (abroad ? digits.length < 5 || phone.length > 17 : !/^[6-9]\d{9}$/.test(phone)) return (err.textContent = abroad ? 'Please check the number and the country code.' : 'Please enter a valid 10-digit mobile number.');
     if (!f.elements.consent.checked) return (err.textContent = 'Please tick the consent box to continue.');
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
@@ -133,7 +171,8 @@
       const r = await api('/api/otp/start', { method: 'POST', body: JSON.stringify({ name: f.elements.name.value, phone, profession: f.elements.profession.value, consent: true, ref, source, device, gclid }) });
       $('#stepDetails').classList.add('hidden');
       $('#stepCode').classList.remove('hidden');
-      $('#codeSentTo').textContent = `We sent a code on ${r.channel === 'sms' ? 'SMS' : 'WhatsApp'} to +91 ${phone.slice(0, 5)} ${phone.slice(5)}.`;
+      $('#codeSentTo').textContent = `We sent a code on ${r.channel === 'sms' ? 'SMS' : 'WhatsApp'} to ${abroad ? r.to || phone : `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`}.`;
+      e164 = r.e164 || (abroad ? phone : `+91${phone}`);
       if (r.devCode) { $('#devNote').textContent = `Test mode — your code is ${r.devCode}`; $('#devNote').classList.remove('hidden'); }
       $('#codeForm').elements.code.focus();
     } catch (ex) { err.textContent = ex.message; }
@@ -148,7 +187,7 @@
     try {
       const r = await api('/api/otp/verify', { method: 'POST', body: JSON.stringify({ phone, code: e.target.elements.code.value }) });
       token = r.token; store.set('unity_token', token); shared.set(token);
-      if (r.isNew) reportConversion(phone, r.leadId);
+      if (r.isNew) reportConversion(e164, r.leadId);
       unlock(r.content, r.name, r.shareId);
     } catch (ex) { err.textContent = ex.message; }
     btn.disabled = false; btn.textContent = 'Verify & open';

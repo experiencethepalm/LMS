@@ -1,4 +1,5 @@
 // Shared helpers: responses, hashing, signed tokens, validation.
+import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 
 export const now = () => Math.floor(Date.now() / 1000);
 
@@ -59,13 +60,35 @@ export function bearer(request) {
   return h.startsWith('Bearer ') ? h.slice(7) : null;
 }
 
-// Accepts "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
-export function normalisePhone(input) {
-  let d = String(input || '').replace(/\D/g, '');
+// Indian mobiles are stored as 10 digits ("9876543210"), every other country as "+" and the full number ("+971501234567").
+// Accepts "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"; "+971 050 123 4567" -> "+971501234567".
+// A foreign number needs its country code. strict: never fall back to reading a "+" number as an Indian one.
+export function normalisePhone(input, strict = false) {
+  const raw = String(input || '').trim().slice(0, 40);
+  let d = raw.replace(/\D/g, '');
+  if (raw.startsWith('+') && !/^91[6-9]\d{9}$/.test(d)) {
+    const p = parsePhoneNumberFromString(`+${d}`);
+    if (p && p.countryCallingCode !== '91' && p.isValid()) return p.number;
+    if (strict) return null;
+  }
   if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
   if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
+
+export const isForeign = (phone) => String(phone || '').startsWith('+');
+// Stored number -> digits with country code, as WhatsApp and Wati want it: "919876543210"
+export const waNumber = (phone) => (isForeign(phone) ? phone.slice(1) : `91${phone}`);
+// Stored number -> { code: '91', national: '9876543210' }, as the CRM wants it
+export function splitPhone(phone) {
+  const p = isForeign(phone) ? parsePhoneNumberFromString(phone) : null;
+  return p ? { code: p.countryCallingCode, national: p.nationalNumber } : { code: '91', national: phone };
+}
+export const showPhone = (phone) => {
+  if (!isForeign(phone)) return `+91 ${phone}`;
+  const { code, national } = splitPhone(phone);
+  return `+${code} ${national}`;
+};
 
 export const clean = (s, max = 120) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 

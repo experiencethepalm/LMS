@@ -2,7 +2,7 @@ import { PROJECTS } from './projects.js';
 import { apiLog, maskKey } from './apilog.js';
 // CRM integration: the CRM pushes leads in, gets back a personal project-page link,
 // and can look up that link again later. Leads keep the CRM's own lead ID (crm_id). No engagement data goes back to the CRM.
-import { json, bad, now, sha256, clean, readJson, normalisePhone, newShareId } from './lib.js';
+import { json, bad, now, sha256, clean, readJson, normalisePhone, showPhone, splitPhone, newShareId } from './lib.js';
 
 
 function apiKeyFrom(request) {
@@ -52,7 +52,7 @@ export async function crmRoute(request, env, url, p, m) {
 const pick = (b, ...keys) => { for (const k of keys) if (b[k] !== undefined && b[k] !== null && String(b[k]).trim() !== '') return b[k]; return ''; };
 const partnerOut = (env, u, result) => ({
   ok: true, result, cp_id: u.crm_cp_id, cp_code: u.crm_cp_code, partner_code: u.code, name: u.name,
-  contact_no: u.phone ? `+91 ${u.phone}` : null, active: !!u.active, share_link: u.share_id ? `${env.SITE_URL || ''}?r=${u.share_id}` : null,
+  contact_no: u.phone ? showPhone(u.phone) : null, active: !!u.active, share_link: u.share_id ? `${env.SITE_URL || ''}?r=${u.share_id}` : null,
 });
 
 async function upsertPartner(request, env, key) {
@@ -63,7 +63,7 @@ async function upsertPartner(request, env, key) {
   const phone = normalisePhone(rawPhone);
   if (!cpId) return bad('cp_id is required (the channel partner ID in your CRM, e.g. C234095).');
   if (!name) return bad('name is required.');
-  if (rawPhone && !phone) return bad('contact_no must be a valid Indian mobile number, e.g. +91 9664847418.');
+  if (rawPhone && !phone) return bad('contact_no must be a valid mobile number, e.g. +91 9664847418 (foreign numbers need + and the country code).');
   const f = {
     code: clean(pick(b, 'cp_code', 'code'), 40) || null,
     email: clean(pick(b, 'email', 'email_address'), 120) || null,
@@ -113,7 +113,7 @@ async function upsertLead(request, env, key) {
   const phone = normalisePhone(b.phone ?? b.mobile);
   if (!crmId) return bad('crm_id is required.');
   if (!name) return bad('name is required.');
-  if (!phone) return bad('phone must be a valid 10-digit Indian mobile number.');
+  if (!phone) return bad('phone must be a valid 10-digit Indian mobile number, or a foreign number with + and the country code.');
   const email = clean(b.email, 120) || null;
   const source = clean(b.source, 80) || 'CRM';
   const notes = clean(b.notes, 1000) || null;
@@ -252,11 +252,12 @@ export async function pushLead(env, leadId, force = false, again = false) {
     : l.gclid ? 'Google Ads'
     : l.src_name ? `Team link: ${l.src_name}`
     : l.source ? `Source: ${l.source}` : 'Direct visit';
+  const tel = splitPhone(l.phone);
   const body = new URLSearchParams({
     full_name: l.name,
     email_address: l.email || '',
-    contact_no: l.phone,
-    country_code: '91',
+    contact_no: tel.national,
+    country_code: tel.code,
     project_name: projectName,
     sub_source: subSource,
     remarks: [l.verified_at ? `Verified on WhatsApp at ${host}` : `Added by ${l.added_name || 'the team'} in the Unity dashboard`, l.verified_at || !l.added_by || l.src_role === 'channel_partner' ? via : '', l.notes && l.added_by ? `Notes: ${String(l.notes).slice(0, 300)}` : '', l.profession ? `Profession: ${l.profession}` : ''].filter(Boolean).join(' · '),
@@ -265,11 +266,11 @@ export async function pushLead(env, leadId, force = false, again = false) {
     utm_gclid: l.gclid || '',
   });
   // Tag the lead to the same channel partner in Reecosys
-  const cpVal = l.src_role === 'channel_partner' ? ({ phone: l.src_cp_phone || '', id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
+  const cpVal = l.src_role === 'channel_partner' ? ({ phone: l.src_cp_phone ? splitPhone(l.src_cp_phone).national : '', id: l.src_cp_id, code: l.src_cp_code, company: l.src_cp_company }[s.cpValue] || '') : '';
   if (s.cpField && cpVal) {
     body.set(s.cpField, cpVal);
     // Reecosys wants the CP number as 10 digits plus a separate country code
-    if (s.cpValue === 'phone') body.set(s.cpField.replace(/contact_no$/, 'country_code') === s.cpField ? `${s.cpField}_country_code` : s.cpField.replace(/contact_no$/, 'country_code'), '91');
+    if (s.cpValue === 'phone') body.set(s.cpField.replace(/contact_no$/, 'country_code') === s.cpField ? `${s.cpField}_country_code` : s.cpField.replace(/contact_no$/, 'country_code'), splitPhone(l.src_cp_phone).code);
   }
   let status = 'failed', msg = '', crmId = '';
   const t0 = Date.now(); let httpStatus = null, text = '';
