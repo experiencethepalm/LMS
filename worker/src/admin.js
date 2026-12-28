@@ -19,6 +19,7 @@ import { metaConnect } from './meta.js';
 import { PROJECTS } from './projects.js';
 import { inventoryAdmin } from './inventory.js';
 import { listFeedback, feedbackFor } from './feedback.js';
+import { feedbackMode } from './feedback-chat.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -148,7 +149,15 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     return json({ ok: true });
   }
   if (p.startsWith('/api/admin/inventory')) { const r = await inventoryAdmin(request, env, url, p, m, me, log); if (r) return r; }
-  if (p === '/api/admin/feedback' && m === 'GET') return listFeedback(env);
+  if (p === '/api/admin/feedback' && m === 'GET') return listFeedback(env, await feedbackMode(env));
+  if (p === '/api/admin/feedback/chat-mode' && m === 'POST') {
+    if (!isSuper) return bad('Only super admins can change this.', 403);
+    const mode = (await readJson(request)).mode;
+    if (!['off', 'test', 'on'].includes(mode)) return bad('Please choose off, test or on.');
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at, updated_by) VALUES ('wa_fb_mode',?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, updated_by=excluded.updated_by").bind(mode, now(), me.code).run();
+    await log(env, me, 'feedback_chat', null, null, `WhatsApp feedback questions: ${mode}`);
+    return json({ ok: true });
+  }
   if (p === '/api/admin/requests' && m === 'GET') return listRequests(env);
   const rm = p.match(/^\/api\/admin\/requests\/(\d+)$/);
   if (rm && m === 'PATCH') return markRequest(env, me, Number(rm[1]));
@@ -606,6 +615,7 @@ async function deleteLead(env, me, id) {
     env.DB.prepare('DELETE FROM requests WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM followups WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM visit_feedback WHERE lead_id=? OR phone=?').bind(id, lead.phone),
+    env.DB.prepare('DELETE FROM wa_feedback WHERE phone=?').bind(lead.phone),
     env.DB.prepare('DELETE FROM link_opens WHERE by_lead=?').bind(id),
     env.DB.prepare('UPDATE link_opens SET verified_lead=NULL WHERE verified_lead=?').bind(id),
     env.DB.prepare('UPDATE leads SET referred_by=NULL WHERE referred_by=?').bind(id),

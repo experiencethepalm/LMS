@@ -823,21 +823,27 @@
     ${f.liked.length ? `<div class="fb-line"><span>Liked</span><b>${f.liked.map((k) => esc(FB_LIKED[k] || k)).join(', ')}</b></div>` : ''}
     ${f.concerns.length ? `<div class="fb-line"><span>On their mind</span><b>${f.concerns.map((k) => esc(FB_CONCERNS[k] || k)).join(', ')}</b></div>` : ''}
     ${f.comment ? `<p class="fb-note">${esc(f.comment)}</p>` : ''}
-    <div class="fb-tags">${f.next_step ? `<span class="tag ${f.next_step === 'none' ? 'tag-via' : 'tag-ok'}">${FB_NEXT[f.next_step]}</span>` : ''}${f.wa_consent ? '<span class="tag tag-share">Agreed to WhatsApp updates</span>' : ''}${f.via === 'typed' ? '<span class="tag tag-via">Number typed, not verified</span>' : ''}</div>`;
+    <div class="fb-tags"><span class="tag">${esc(projectLabel(f.project))}</span>${f.next_step ? `<span class="tag ${f.next_step === 'none' ? 'tag-via' : 'tag-ok'}">${FB_NEXT[f.next_step]}</span>` : ''}${f.wa_consent ? '<span class="tag tag-share">Agreed to WhatsApp updates</span>' : ''}${f.via === 'whatsapp' ? '<span class="tag tag-via">Answered on WhatsApp</span>' : ''}${f.via === 'typed' ? '<span class="tag tag-via">Number typed, not verified</span>' : ''}</div>`;
   async function viewFeedback() {
     const link = new URL('feedback', siteUrl || location.origin).href;
     $('#view').innerHTML = '<p class="empty">Loading…</p>';
-    const { feedback } = await api('/api/admin/feedback');
+    const { feedback, chatMode } = await api('/api/admin/feedback');
     if (tab !== 'feedback') return;
     const n = feedback.length;
     const top = (key, names) => { const c = {}; feedback.forEach((f) => f[key].forEach((k) => { if (k !== 'nothing') c[k] = (c[k] || 0) + 1; })); const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best ? esc(names[best[0]] || best[0]) : '—'; };
     $('#view').innerHTML = `
       <div class="box"><h4>Form link</h4><p class="small" style="margin:0 0 8px">Share this with anyone who has visited. It asks for their name and number.</p>
         <span class="linkbox"><input readonly value="${esc(link)}"><button class="btn ghost xs" data-copy="${esc(link)}">Copy link</button></span></div>
+      ${isSuper() ? `<div class="box"><h4>Questions in WhatsApp</h4><p class="small" style="margin:0 0 8px">When someone taps or types "Unity feedback" or "ALTEZZA feedback" in your WATI chat, we ask the questions there, one at a time. Test numbers are set under CRM integration, in WhatsApp AI replies.</p>
+        <select id="fbMode" aria-label="Who gets the questions in WhatsApp" style="width:auto;max-width:100%"><option value="off">Off</option><option value="test">Test numbers only</option><option value="on">On for everyone</option></select></div>` : ''}
       ${n ? `<div class="stats fb-stats"><div class="stat"><span>Responses</span><b>${n}</b></div><div class="stat"><span>Average rating</span><b>${(feedback.reduce((s, f) => s + f.rating, 0) / n).toFixed(1)}</b></div>
         <div class="stat"><span>Most liked</span><b class="fb-word">${top('liked', FB_LIKED)}</b></div><div class="stat"><span>Most on their mind</span><b class="fb-word">${top('concerns', FB_CONCERNS)}</b></div></div>` : ''}
       ${feedback.map((f) => `<div class="box fb"><div class="fb-top"><span>${f.lead_id ? `<a class="lnk" data-lead="${f.lead_id}">${esc(f.name)}</a>` : `<b class="sens">${esc(f.name)}</b> <span class="tag tag-cp">Not in client list</span>`} <a class="small sens" href="tel:${esc(telNo(f.phone))}">${esc(showNo(f.phone))}</a></span>${stars(f.rating)}</div>
         ${feedbackBody(f)}<p class="small" style="margin:8px 0 0">${when(f.created_at)}${f.assigned_name ? ` · ${esc(f.assigned_name)}` : ''}</p></div>`).join('') || '<p class="empty">No feedback yet. Answers will show here as visitors send them.</p>'}`;
+    if ($('#fbMode')) {
+      $('#fbMode').value = chatMode;
+      $('#fbMode').onchange = async (e) => { try { await api('/api/admin/feedback/chat-mode', { method: 'POST', body: JSON.stringify({ mode: e.target.value }) }); toast('Saved'); } catch (err) { toast(err.message); viewFeedback(); } };
+    }
     bindCopy($('#view'));
     $$('[data-lead]', $('#view')).forEach((a) => (a.onclick = (e) => { e.preventDefault(); openLead(a.dataset.lead); }));
   }

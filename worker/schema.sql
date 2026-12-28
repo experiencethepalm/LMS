@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS visit_feedback (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   project     TEXT NOT NULL,
   lead_id     INTEGER,
-  via         TEXT NOT NULL,             -- link = opened with their personal link, typed = typed their own number
+  via         TEXT NOT NULL,             -- link = personal link, typed = typed their own number, whatsapp = answered in the chat
   name        TEXT NOT NULL,
   phone       TEXT NOT NULL,
   rating      INTEGER NOT NULL,          -- 1 to 5
@@ -274,3 +274,16 @@ CREATE TABLE IF NOT EXISTS visit_feedback (
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_lead ON visit_feedback(lead_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_ip ON visit_feedback(ip, created_at);
+
+-- Feedback questions in progress on WhatsApp: one row per number (answers are copied to visit_feedback as they come in)
+CREATE TABLE IF NOT EXISTS wa_feedback (
+  phone       TEXT PRIMARY KEY,
+  project     TEXT NOT NULL,
+  lead_id     INTEGER,
+  name        TEXT,
+  feedback_id INTEGER,                   -- visit_feedback row, once they have given a rating
+  step        TEXT NOT NULL,             -- question we are waiting on, or done
+  answers     TEXT NOT NULL DEFAULT '{}',
+  misses      INTEGER NOT NULL DEFAULT 0, -- replies in a row that were not an answer
+  updated_at  INTEGER NOT NULL
+);

@@ -50,20 +50,24 @@ export async function feedbackSubmit(request, env, ctx, alert) {
   // A call or second visit joins the team's usual list, unless the same request is already waiting there
   if (lead && (next === 'call' || next === 'visit')) {
     const kind = next === 'visit' ? 'site_visit' : 'callback';
-    const open = await env.DB.prepare('SELECT 1 FROM requests WHERE lead_id=? AND kind=? AND handled=0').bind(lead.id, kind).first();
-    if (!open) await env.DB.prepare('INSERT INTO requests (lead_id, kind, message, created_at) VALUES (?,?,?,?)').bind(lead.id, kind, 'From site visit feedback', t).run();
+    await addRequest(env, lead.id, kind, 'From site visit feedback', t);
   }
   const wants = next === 'call' ? ' · wants a call' : next === 'visit' ? ' · wants to visit again' : '';
   ctx.waitUntil(alert(env, `📝 Site visit feedback, ${PROJECTS[project].name}: ${rating}/5 from ${name} (${showPhone(phone)})${wants}`));
   return json({ ok: true });
 }
 
-export async function listFeedback(env) {
+export async function addRequest(env, leadId, kind, message, t) {
+  const open = await env.DB.prepare('SELECT 1 FROM requests WHERE lead_id=? AND kind=? AND handled=0').bind(leadId, kind).first();
+  if (!open) await env.DB.prepare('INSERT INTO requests (lead_id, kind, message, created_at) VALUES (?,?,?,?)').bind(leadId, kind, message, t).run();
+}
+
+export async function listFeedback(env, chatMode) {
   const rows = (await env.DB.prepare(
     `SELECT f.id, f.project, f.lead_id, f.via, f.name, f.phone, f.rating, f.liked, f.concerns, f.next_step, f.comment, f.wa_consent, f.created_at, a.name AS assigned_name
      FROM visit_feedback f LEFT JOIN leads l ON l.id=f.lead_id LEFT JOIN salespeople a ON a.code=l.assigned_to
      ORDER BY f.created_at DESC, f.id DESC LIMIT 1000`).all()).results;
-  return json({ feedback: rows.map(parse) });
+  return json({ feedback: rows.map(parse), chatMode });
 }
 
 export async function feedbackFor(env, leadId) {
