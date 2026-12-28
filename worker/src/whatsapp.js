@@ -10,7 +10,7 @@
 import { askAssistant } from './chat.js';
 import { PROJECTS, touchProject } from './projects.js';
 import { apiLog } from './apilog.js';
-import { json, bad, now, clean, normalisePhone, newShareId, sha256, readJson } from './lib.js';
+import { json, bad, now, clean, normalisePhone, isForeign, newShareId, sha256, readJson } from './lib.js';
 
 const PAUSE_AFTER_HUMAN = 24 * 3600;   // bot stays quiet in a chat for 24h after a team member writes or a hand-off
 const DAILY_LIMIT = 40;
@@ -31,8 +31,8 @@ export async function watiInbound(request, env, ctx) {
 async function handle(env, b) {
   const cfg = await aiSettingsRaw(env);
   if (cfg.mode === 'off') return;
-  const phone = normalisePhone(b.waId);
-  if (!phone) return;                                   // non-Indian numbers: leave to the team
+  const phone = normalisePhone(`+${String(b.waId || '').replace(/\D/g, '')}`);   // waId always carries the country code
+  if (!phone || isForeign(phone)) return;                                   // non-Indian numbers: leave to the team
 
   // A message sent from our side that the bot did not write = a team member stepped in → pause the bot
   // (Template sends such as the OTP and the project brief are ignored: they're automatic, not a person.)

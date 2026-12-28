@@ -4,7 +4,9 @@
 //   "msg91"    — MSG91 SMS OTP API (DLT-registered template)
 //   "dev"      — no message is sent; the code is returned to the page (testing only)
 
-export async function sendOtp(env, phone10, code) {
+import { waNumber } from './lib.js';
+
+export async function sendOtp(env, phone, code) {
   const provider = (env.OTP_PROVIDER || 'dev').toLowerCase();
 
   if (provider === 'wati') {
@@ -19,7 +21,7 @@ export async function sendOtp(env, phone10, code) {
         broadcast_name: `unity_otp_${new Date().toISOString().slice(0, 10)}`,
         recipients: [
           {
-            phone_number: `91${phone10}`,
+            phone_number: waNumber(phone),
             // Name of the template's code variable in Wati; change WATI_OTP_PARAM in wrangler.toml if Wati uses another
             custom_params: [{ name: env.WATI_OTP_PARAM || '1', value: code }],
           },
@@ -43,7 +45,7 @@ export async function sendOtp(env, phone10, code) {
       headers: { authorization: `Bearer ${env.WA_ACCESS_TOKEN}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         messaging_product: 'whatsapp',
-        to: `91${phone10}`,
+        to: waNumber(phone),
         type: 'template',
         template: {
           name: env.WA_TEMPLATE_NAME || 'unity_otp',
@@ -61,7 +63,7 @@ export async function sendOtp(env, phone10, code) {
   }
 
   if (provider === 'msg91') {
-    const qs = new URLSearchParams({ template_id: env.MSG91_TEMPLATE_ID, mobile: `91${phone10}`, otp: code });
+    const qs = new URLSearchParams({ template_id: env.MSG91_TEMPLATE_ID, mobile: waNumber(phone), otp: code });
     const res = await fetch(`https://control.msg91.com/api/v5/otp?${qs}`, {
       method: 'POST',
       headers: { authkey: env.MSG91_AUTH_KEY, 'content-type': 'application/json' },

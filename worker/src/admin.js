@@ -6,7 +6,7 @@
 //   channel_partner  gets a share link that credits clients to them (no dashboard login yet)
 //
 // Users live in the `salespeople` table (kept for compatibility with existing share links).
-import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, sixDigitCode, readJson, newShareId } from './lib.js';
+import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, showPhone, sixDigitCode, readJson, newShareId } from './lib.js';
 import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
 import knowledge from '../content/knowledge.md';
@@ -608,7 +608,7 @@ async function deleteLead(env, me, id) {
     env.DB.prepare("DELETE FROM otps WHERE phone=? AND COALESCE(purpose,'buyer')='buyer'").bind(lead.phone),
     env.DB.prepare('DELETE FROM leads WHERE id=?').bind(id),
   ]);
-  await log(env, me, 'lead_delete', 'lead', id, `deleted client ${lead.name} (+91 ${lead.phone})`);
+  await log(env, me, 'lead_delete', 'lead', id, `deleted client ${lead.name} (${showPhone(lead.phone)})`);
   return json({ ok: true });
 }
 
@@ -631,7 +631,7 @@ async function deleteUser(env, me, code) {
     env.DB.prepare("DELETE FROM otps WHERE phone=? AND purpose='staff'").bind(u.phone || ''),
     env.DB.prepare('DELETE FROM salespeople WHERE code=?').bind(code),
   ]);
-  await log(env, me, 'user_delete', 'user', code, `deleted ${u.role === 'channel_partner' ? 'channel partner' : u.role === 'sales' ? 'sales user' : 'super admin'} ${u.name}${u.phone ? ` (+91 ${u.phone})` : ''}`);
+  await log(env, me, 'user_delete', 'user', code, `deleted ${u.role === 'channel_partner' ? 'channel partner' : u.role === 'sales' ? 'sales user' : 'super admin'} ${u.name}${u.phone ? ` (${showPhone(u.phone)})` : ''}`);
   return json({ ok: true });
 }
 

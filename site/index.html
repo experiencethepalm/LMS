@@ -33,7 +33,7 @@
   </script>
   <link rel="preload" href="assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=44" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ApartmentComplex", "name": "The Palm Unity", "description": "Kudasan's only 20-storey residential tower: 3 & 4 BHK flats and penthouses in Kudasan, Gandhinagar, built around Zen Living.", "url": "https://unity.thepalm.in/", "image": ["https://unity.thepalm.in/assets/img/the-palm-unity-kudasan-gandhinagar-elevation.webp", "https://unity.thepalm.in/assets/img/the-palm-unity-entrance-signage-water-feature.webp"], "address": {"@type": "PostalAddress", "addressLocality": "Kudasan, Gandhinagar", "addressRegion": "Gujarat", "addressCountry": "IN"}, "numberOfBedrooms": "3-4", "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "18-feet cantilevered balconies", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Gathering foyer with julla and seating on every floor", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Separate service entry for each apartment", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Terrace garden and Sky Hall connected by sky bridges", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Parking Manager at the drop-off", "value": true}, {"@type": "LocationFeatureSpecification", "name": "Three basement levels of parking", "value": true}], "brand": {"@type": "Organization", "name": "The Palm Group", "url": "https://www.thepalm.in/"}}</script>
 </head>
 <body>
@@ -92,8 +92,8 @@
         <p class="muted">Verify your WhatsApp number to open unit and floor plans with room sizes, specifications, amenities, the full gallery, location and commute times, and Ask The Palm, our project assistant.</p>
         <form id="detailsForm" novalidate>
           <label>Full name<input name="name" autocomplete="name" placeholder="Your full name" required /></label>
-          <label>WhatsApp number
-            <div class="phone"><span>+91</span><input name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" maxlength="14" required /></div>
+          <label for="waInput">WhatsApp number
+            <div class="phone"><div class="dial"><span id="dialShown" aria-hidden="true">+91</span><select id="dialCode" aria-label="Country code"><option value="IN" selected>India (+91)</option></select></div><input id="waInput" name="phone" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210" maxlength="20" required /></div>
           </label>
           <label>Profession <i>(optional)</i><input name="profession" placeholder="What you do" /></label>
           <label class="consent"><input type="checkbox" name="consent" />
@@ -210,7 +210,7 @@
 
   <script src="config.js?v=43"></script>
   <script src="map.js?v=43"></script>
-  <script src="app.js?v=48"></script>
+  <script src="app.js?v=49"></script>
   <script src="sketch.js?v=44"></script>
 </body>
 </html>

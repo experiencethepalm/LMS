@@ -11,7 +11,7 @@
 //           wa_meta_app_secret, wa_meta_token
 import { respond, humanReplied } from './whatsapp.js';
 import { apiLog } from './apilog.js';
-import { json, bad, clean, normalisePhone } from './lib.js';
+import { json, bad, clean, normalisePhone, isForeign } from './lib.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const setting = async (env, k) => (await env.DB.prepare('SELECT value FROM settings WHERE key=?').bind(k).first())?.value || '';
@@ -73,8 +73,8 @@ async function handle(env, b) {
       if (change.field !== 'messages') continue;
       const names = Object.fromEntries((v.contacts || []).map((c) => [c.wa_id, c.profile?.name]));
       for (const msg of v.messages || []) {
-        const phone = normalisePhone(msg.from);
-        if (!phone) continue;
+        const phone = normalisePhone(`+${String(msg.from || '').replace(/\D/g, '')}`);
+        if (!phone || isForeign(phone)) continue;   // non-Indian numbers: leave to the team
         await respond(env, {
           name: 'WhatsApp (mobile)', key: `m${phone}`, mode, testNumbers,
           send: (text, leadId) => send(env, pid, phone, text, leadId),

@@ -53,6 +53,11 @@
     return d;
   }
 
+  // Indian mobiles are stored as 10 digits, other countries as + and the full number
+  const telNo = (p) => (String(p || '').startsWith('+') ? p : `+91${p}`);
+  const waNo = (p) => telNo(p).slice(1);
+  const showNo = (p) => (!p ? '' : String(p).startsWith('+') ? p : `+91 ${p}`);
+
   // ---------- Login: phone + WhatsApp OTP ----------
   let loginPhone = '';
   $('#phoneForm').onsubmit = async (e) => {
@@ -84,14 +89,14 @@
 
   // ---------- Recording mode: hides phone numbers, names, secrets and IDs for screen recordings ----------
   const REC_KEY = 'palm_rec_mode';
-  const PHONE_RE = /(\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
+  const PHONE_RE = /(\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)|\+[1-9][\d\s-]{6,16}\d/g;
   let recObs = null;
   function recOn() { try { return localStorage.getItem(REC_KEY) === '1'; } catch { return false; } }
   function maskText(root) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const hits = [];
     while (w.nextNode()) { const n = w.currentNode; if (n.parentElement && /SCRIPT|STYLE/.test(n.parentElement.tagName)) continue; PHONE_RE.lastIndex = 0; if (PHONE_RE.test(n.nodeValue)) hits.push(n); }
-    hits.forEach((n) => { n.nodeValue = n.nodeValue.replace(PHONE_RE, (m) => (m.trim().startsWith('+') || /^91/.test(m) ? '+91 ' : '') + '••••• •••' + m.replace(/\D/g, '').slice(-2)); });
+    hits.forEach((n) => { n.nodeValue = n.nodeValue.replace(PHONE_RE, (m) => (/^\+?91/.test(m) ? '+91 ' : m.startsWith('+') ? '+' : '') + '••••• •••' + m.replace(/\D/g, '').slice(-2)); });
   }
   function applyRec() {
     const on = recOn();
@@ -111,7 +116,7 @@
     $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden');
     $('#who').innerHTML = `<span class="who-full">${esc(me.name)} · <span class="role ${me.role}">${ROLES[me.role]}</span> · <a href="#" class="lnk" id="recLink">${recOn() ? 'Show private info' : 'Hide private info'}</a> · <a href="#" class="lnk" data-logout>Sign out</a></span>
       <button class="avatar" id="avatarBtn" aria-label="Account">${esc((me.name || '?').trim().charAt(0).toUpperCase())}</button>
-      <div class="acct hidden" id="acctMenu"><b>${esc(me.name)}</b><span class="role ${me.role}">${ROLES[me.role]}</span><span class="small">+91 ${esc(me.phone || '')}</span><label class="small" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="recToggle" style="width:auto"${recOn() ? ' checked' : ''}> Hide private info (for screen recording)</label><a href="#" class="btn ghost sm" data-logout>Sign out</a></div>`;
+      <div class="acct hidden" id="acctMenu"><b>${esc(me.name)}</b><span class="role ${me.role}">${ROLES[me.role]}</span><span class="small">${esc(showNo(me.phone))}</span><label class="small" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="recToggle" style="width:auto"${recOn() ? ' checked' : ''}> Hide private info (for screen recording)</label><a href="#" class="btn ghost sm" data-logout>Sign out</a></div>`;
     $('#recToggle').onchange = (e) => setRec(e.target.checked);
     $('#recLink').onclick = (e) => { e.preventDefault(); setRec(!recOn()); e.currentTarget.textContent = recOn() ? 'Show private info' : 'Hide private info'; if ($('#recToggle')) $('#recToggle').checked = recOn(); };
     applyRec();
@@ -198,7 +203,7 @@
       <div class="fu-main"><b>New inquiry · <a class="lnk" data-lead="${l.id}">${esc(l.name)}</a></b>
         <span class="small">${l.reactivated_at && l.followed_up_at ? 'Came back to the page' : 'Not followed up yet'} · ${l.source_user_name ? `via ${esc(l.source_user_name)}` : esc(l.added_by ? l.source || 'Manual' : 'Website')} · ${esc(l.assigned_name || 'Unassigned')}</span></div>
       <div class="fu-when late">${day(l.verified_at || l.created_at)}<br>${time(l.verified_at || l.created_at)}</div>
-      <div class="fu-actions"><a class="btn ghost xs" href="tel:+91${esc(l.phone)}">Call</a><a class="btn ghost xs" href="https://wa.me/91${esc(l.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+      <div class="fu-actions"><a class="btn ghost xs" href="tel:${esc(telNo(l.phone))}">Call</a><a class="btn ghost xs" href="https://wa.me/${esc(waNo(l.phone))}" target="_blank" rel="noopener">WhatsApp</a>
         <button class="btn primary xs" data-act="fudone">Mark followed up</button></div>
     </div>`;
     $('#fuList').innerHTML = groups.map(([k, label, items]) => `<div class="fu-group ${k}"><h3>${label} <span class="n">${items.length + (k === 'overdue' ? waiting.length : 0)}</span></h3>
@@ -223,7 +228,7 @@
       </div>
       <div class="fu-when ${late ? 'late' : ''}">${day(f.due_at)}<br>${time(f.due_at)}</div>
       ${f.status === 'open' ? `<div class="fu-actions">
-        ${phone ? `<a class="btn ghost xs" href="tel:+91${esc(phone)}">Call</a><a class="btn ghost xs" href="https://wa.me/91${esc(phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        ${phone ? `<a class="btn ghost xs" href="tel:${esc(telNo(phone))}">Call</a><a class="btn ghost xs" href="https://wa.me/${esc(waNo(phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
         <button class="btn primary xs" data-act="done">Mark done</button>
         <button class="btn ghost xs" data-act="snooze">Tomorrow</button>
         <button class="btn ghost xs" data-act="cancel">Cancel</button>
@@ -321,7 +326,7 @@
     drawer(`<div style="display:flex;justify-content:space-between;align-items:start"><h2>Add a client</h2><button class="icon-btn" data-close>✕</button></div>
       <form class="form" id="acForm">
         <label>Name *<input name="name" required maxlength="80" autocomplete="off"></label>
-        <label>WhatsApp number *<input name="phone" required inputmode="tel" placeholder="10-digit mobile" autocomplete="off"></label>
+        <label>WhatsApp number *<input name="phone" required inputmode="tel" placeholder="10-digit mobile, or +971… for abroad" autocomplete="off"></label>
         <label>Email<input name="email" type="email" autocomplete="off"></label>
         <label>Channel partner <i>(optional — if the client came through one)</i><input name="partner" list="cpList" placeholder="Type a partner's name, firm or number" autocomplete="off">
           <datalist id="cpList">${team.filter((u) => u.role === 'channel_partner' && u.active).map((u) => `<option value="${esc(u.name)}${u.company ? ` — ${esc(u.company)}` : ''}${u.phone ? ` · ${esc(u.phone)}` : ''}"></option>`).join('')}</datalist></label>
@@ -341,7 +346,7 @@
         const cps = team.filter((u) => u.role === 'channel_partner' && u.active);
         const label = (u) => `${u.name}${u.company ? ` — ${u.company}` : ''}${u.phone ? ` · ${u.phone}` : ''}`;
         const digits = pv.replace(/\D/g, '');
-        const hit = cps.find((u) => label(u) === pv) || cps.find((u) => u.name.toLowerCase() === pv.toLowerCase()) || (digits.length >= 10 ? cps.find((u) => u.phone && digits.endsWith(u.phone)) : null);
+        const hit = cps.find((u) => label(u) === pv) || cps.find((u) => u.name.toLowerCase() === pv.toLowerCase()) || (digits.length >= 10 ? cps.find((u) => u.phone && digits.endsWith(u.phone.replace('+', ''))) : null);
         if (!hit) { $('.error', f).textContent = 'Pick the channel partner from the list (or leave it empty).'; return; }
         partner = hit.code;
       }
@@ -483,7 +488,7 @@
     const signals = (l) => `${l.wa_sent_at ? '<span class="tag tag-ok">Brief sent</span>' : ''}${l.openRequests.map((r) => `<span class="tag">${r === 'site_visit' ? 'Wants visit' : 'Callback'}</span>`).join('')}${l.sessions > 1 ? `<span class="tag">${l.sessions} visits</span>` : ''}${l.questions ? `<span class="tag">${l.questions} questions</span>` : ''}${l.referrals ? `<span class="tag tag-share">Brought ${l.referrals}</span>` : l.link_opens ? `<span class="tag tag-share">Shared · ${l.link_opens} opened</span>` : ''}`;
     $('#leadRows').innerHTML = rows.map((l) => { const sig = signals(l); return `<tr class="row" data-id="${l.id}">
         <td><span class="pri ${l.priority}">${l.priority}</span><span class="bar"><i style="width:${l.score}%"></i></span></td>
-        <td><b>${esc(l.name)}</b>${multi ? (l.projects || '').split(',').filter(Boolean).map((x) => ` <span class="tag proj">${esc(projectLabel(x))}</span>`).join('') : ''}<br><span class="small">+91 ${esc(l.phone)}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
+        <td><b>${esc(l.name)}</b>${multi ? (l.projects || '').split(',').filter(Boolean).map((x) => ` <span class="tag proj">${esc(projectLabel(x))}</span>`).join('') : ''}<br><span class="small">${esc(showNo(l.phone))}${l.assigned_name ? ` · ${esc(l.assigned_name)}` : ' · Unassigned'}</span>
           <div class="m-only m-meta"><span>${STATUSES[l.status] || l.status}</span>${l.verified_at ? '' : `<span class="od">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.next_followup ? `<span class="${l.overdue ? 'od' : ''}">Next: ${when(l.next_followup)}</span>` : '<span class="od">No follow-up</span>'}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : ''}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}</div>${sig ? `<div class="m-only m-sig">${sig}</div>` : ''}</td>
         <td class="hide-m">${l.verified_at ? '' : `<span class="tag tag-red">${l.added_by ? 'Not opened yet' : 'Not verified yet'}</span>`}${l.referred_by_name ? `<span class="tag tag-via">via ${esc(l.referred_by_name)}</span>` : ''}${l.source_user_role === 'channel_partner' ? `<span class="tag tag-cp">${esc(l.source_user_name)}</span>` : l.source_user_name ? `<span class="small">${esc(l.source_user_name)}</span>` : l.referred_by_name ? '' : `<span class="small">${l.added_by ? esc(l.source || 'Manual') : 'Direct'}</span>`}</td>
         <td class="hide-m">${sig}</td>
@@ -530,7 +535,7 @@
       gallery_open: 'Viewed a photo', walkthrough_play: 'Played the walkthrough', cta: e.target === 'share' ? 'Tapped Share' : `Tapped ${e.target}`,
       crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, reactivated: 'Active again — moved out of cold', wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
     }[e.type] || e.type);
-    const wa = `https://wa.me/91${l.phone}?text=${encodeURIComponent(d.openingLine)}`;
+    const wa = `https://wa.me/${waNo(l.phone)}?text=${encodeURIComponent(d.openingLine)}`;
     const t = Date.now() / 1000;
     const src = d.source ? `${esc(d.source.name)} <span class="role ${d.source.role || 'sales'}">${ROLES[d.source.role || 'sales']}</span>${d.source.company ? ` · ${esc(d.source.company)}` : ''}` : (d.network.referrer ? 'Family/friend link' : l.added_by ? esc(l.source || 'Manual') : 'Direct');
     drawer(`
@@ -539,7 +544,7 @@
         <button class="icon-btn" data-close>✕</button>
       </div>
       <div class="btnrow" style="margin:10px 0">
-        <a class="btn primary sm" href="tel:+91${esc(l.phone)}">Call +91 ${esc(l.phone)}</a>
+        <a class="btn primary sm" href="tel:${esc(telNo(l.phone))}">Call ${esc(showNo(l.phone))}</a>
         <a class="btn ghost sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
       </div>
       ${l.is_internal ? `<div class="box internal-note"><b>Hidden from the client list</b><p class="small" style="margin:4px 0 8px">${l.staff_match && l.internal !== 1 ? `This number belongs to ${esc(l.staff_match)} on the team, so it's treated as a team entry.` : 'Marked as a team member or test entry.'}</p><button class="btn ghost xs" id="toClient">Move back to clients</button></div>` : ''}
@@ -660,7 +665,7 @@
       const q = $('#pq').value.toLowerCase().trim();
       const rows = list.filter((p) => !q || [p.name, p.company, p.phone].some((x) => (x || '').toLowerCase().includes(q)));
       $('#cpRows').innerHTML = rows.map((p) => `<tr class="row" data-code="${p.code}" style="${p.active ? '' : 'opacity:.5'}">
-          <td><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="tag">Inactive</span>'}<br><span class="small">${esc(p.company || '—')} · ${p.phone ? `+91 ${esc(p.phone)}` : 'No number'}${p.crm_cp_code || p.crm_cp_id ? ` · Reecosys ${esc(p.crm_cp_code || p.crm_cp_id)}` : ''}</span></td>
+          <td><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="tag">Inactive</span>'}<br><span class="small">${esc(p.company || '—')} · ${p.phone ? `${esc(showNo(p.phone))}` : 'No number'}${p.crm_cp_code || p.crm_cp_id ? ` · Reecosys ${esc(p.crm_cp_code || p.crm_cp_id)}` : ''}</span></td>
           <td class="hide-m">${p.clients}</td><td class="hide-m">${p.link_opens}</td><td class="hide-m small">${esc(p.created_by_name || '—')}</td>
           <td><button class="btn ghost xs" data-copy="${esc(shareLink(p))}">Copy link</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">No channel partners yet. Add one to give them a tracked link.</td></tr>`;
       $$('#cpRows tr.row').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('[data-copy]')) return; openUser(tr.dataset.code); }));
@@ -758,7 +763,7 @@
         <div><span class="role ${u.role}">${ROLES[u.role]}</span>${u.active ? '' : ' <span class="tag">Inactive</span>'}<h2>${esc(u.name)}</h2>${u.company ? `<p class="small" style="margin:2px 0 0">${esc(u.company)}</p>` : ''}</div>
         <button class="icon-btn" data-close>✕</button>
       </div>
-      <div class="btnrow" style="margin:10px 0">${u.phone ? `<a class="btn primary sm" href="tel:+91${esc(u.phone)}">Call +91 ${esc(u.phone)}</a><a class="btn ghost sm" href="https://wa.me/91${esc(u.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${editable ? '<button class="btn ghost sm" id="editU">Edit</button>' : ''}</div>
+      <div class="btnrow" style="margin:10px 0">${u.phone ? `<a class="btn primary sm" href="tel:${esc(telNo(u.phone))}">Call ${esc(showNo(u.phone))}</a><a class="btn ghost sm" href="https://wa.me/${esc(waNo(u.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${editable ? '<button class="btn ghost sm" id="editU">Edit</button>' : ''}</div>
       <div id="editBox"></div>
       <div class="kv">
         <span>Share link</span><b><span class="linkbox"><input readonly value="${esc(shareLink(u))}"><button class="btn ghost xs" data-copy="${esc(shareLink(u))}">Copy link</button></span></b>
@@ -769,7 +774,7 @@
       </div>
       ${u.role === 'channel_partner' ? `<div class="box"><h4>Follow-ups with this partner <button class="btn ghost xs" id="addFuU">+ Add</button></h4><div id="fuNewU"></div>
         <div id="uFus">${d.followups.filter((f) => f.partner_code === u.code).map((f) => fuCard({ ...f, lead_id: null, partner_code: null }, t, true)).join('') || '<p class="small" style="margin:0">None yet.</p>'}</div></div>` : ''}
-      <div class="box"><h4>Clients ${u.role === 'channel_partner' ? 'brought in' : 'from their link'} (${d.clients.length})</h4>${d.clients.map((c) => `<div class="tl"><span><a class="lnk" data-lead="${c.id}">${esc(c.name)}</a> · +91 ${esc(c.phone)}</span><span>${STATUSES[c.status] || c.status} · ${ago(c.last_seen)}</span></div>`).join('') || '<p class="small" style="margin:0">No verified clients yet.</p>'}</div>
+      <div class="box"><h4>Clients ${u.role === 'channel_partner' ? 'brought in' : 'from their link'} (${d.clients.length})</h4>${d.clients.map((c) => `<div class="tl"><span><a class="lnk" data-lead="${c.id}">${esc(c.name)}</a> · ${esc(showNo(c.phone))}</span><span>${STATUSES[c.status] || c.status} · ${ago(c.last_seen)}</span></div>`).join('') || '<p class="small" style="margin:0">No verified clients yet.</p>'}</div>
       ${d.assigned.length ? `<div class="box"><h4>Assigned clients (${d.assigned.length})</h4>${d.assigned.map((c) => `<div class="tl"><span><a class="lnk" data-lead="${c.id}">${esc(c.name)}</a></span><span>${STATUSES[c.status] || c.status} · ${ago(c.last_seen)}</span></div>`).join('')}</div>` : ''}
       ${u.role !== 'channel_partner' && d.followups.length ? `<div class="box"><h4>Their follow-ups</h4>${d.followups.slice(0, 40).map((f) => `<div class="tl"><span>${KINDS[f.kind] || f.kind} · ${esc(f.lead_name || '')} ${f.status === 'open' ? (f.due_at < t ? '<span class="tag tag-red">Overdue</span>' : '') : `<span class="tag">${f.status}</span>`}</span><span>${when(f.due_at)}</span></div>`).join('')}</div>` : ''}
       ${d.activity.length ? `<div class="box feed"><h4>Activity</h4>${d.activity.map((a) => `<div class="tl"><span><b>${esc(a.user_name || '')}</b> ${esc(a.detail || a.action)}</span><span>${when(a.ts)}</span></div>`).join('')}</div>` : ''}
@@ -799,7 +804,7 @@
     $('#view').innerHTML = `<table class="list" style="margin-top:16px"><thead><tr><th>Type</th><th>Client</th><th>Preferred</th><th class="hide-m">Note</th><th class="hide-m">Assigned</th><th class="hide-m">Received</th><th></th></tr></thead><tbody>
       ${d.requests.map((r) => `<tr style="${r.handled ? 'opacity:.5' : ''}">
         <td>${r.kind === 'site_visit' ? '🏠 Visit' : '📞 Callback'}</td>
-        <td><a class="lnk" data-lead="${r.lead_id}">${esc(r.name)}</a><br><a class="small" href="tel:+91${esc(r.phone)}">+91 ${esc(r.phone)}</a></td>
+        <td><a class="lnk" data-lead="${r.lead_id}">${esc(r.name)}</a><br><a class="small" href="tel:${esc(telNo(r.phone))}">${esc(showNo(r.phone))}</a></td>
         <td>${esc(r.preferred_date || '')} ${esc(r.slot || '')}</td><td class="hide-m small">${esc(r.message || '')}</td>
         <td class="hide-m small">${esc(r.assigned_name || '—')}</td><td class="hide-m small">${ago(r.created_at)}</td>
         <td>${r.handled ? 'Done' : `<button class="btn ghost xs" data-done="${r.id}">Mark done</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No requests yet.</td></tr>'}</tbody></table>`;
@@ -817,7 +822,7 @@
       const r = $('#tRole').value;
       // Channel partners are managed in the Channel partners tab, not here
       $('#tRows').innerHTML = team.filter((u) => u.role !== 'channel_partner' && (!r || u.role === r)).map((u) => `<tr class="row" data-code="${u.code}" style="${u.active ? '' : 'opacity:.5'}">
-        <td><b>${esc(u.name)}</b>${u.code === me.code ? ' <span class="small">(you)</span>' : ''}<br><span class="small">${u.phone ? `+91 ${esc(u.phone)}` : 'No number'}${u.company ? ` · ${esc(u.company)}` : ''}</span></td>
+        <td><b>${esc(u.name)}</b>${u.code === me.code ? ' <span class="small">(you)</span>' : ''}<br><span class="small">${u.phone ? `${esc(showNo(u.phone))}` : 'No number'}${u.company ? ` · ${esc(u.company)}` : ''}</span></td>
         <td><span class="role ${u.role}">${ROLES[u.role]}</span>${u.active ? '' : ' <span class="tag">Inactive</span>'}</td>
         <td class="hide-m">${u.clients}</td><td class="hide-m">${u.open_followups}</td><td class="hide-m small">${ago(u.last_activity || u.last_login)}</td>
         <td><button class="btn ghost xs" data-edit="${u.code}">Edit</button></td></tr>`).join('');
@@ -1050,7 +1055,7 @@
         <h4 style="margin:14px 0 4px">Channel partner tagging</h4>
         <p class="small" style="margin:0 0 8px">Clients who came through a channel partner are sent with that partner's contact number, so the CRM files them under the same CP. ${push.cpLinked} channel partner${push.cpLinked === 1 ? ' is' : 's are'} linked to Reecosys (import the CP export in Channel partners → Import list).</p>
         <div class="grid2"><label>CRM field for the CP <i>(as told by Reecosys)</i><input name="cpField" value="${esc(push.cpField)}" placeholder="e.g. channel_partner_contact_no — blank = don't send"></label>
-        <label>Which CP value to send<select name="cpValue">${[['phone', 'Contact number (10 digits + country code 91)'], ['id', 'ID (e.g. C234095)'], ['code', 'CP code (e.g. CP0013)'], ['company', 'Company ID (e.g. 3193)']].map(([v, t]) => `<option value="${v}"${push.cpValue === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+        <label>Which CP value to send<select name="cpValue">${[['phone', 'Contact number (number + country code)'], ['id', 'ID (e.g. C234095)'], ['code', 'CP code (e.g. CP0013)'], ['company', 'Company ID (e.g. 3193)']].map(([v, t]) => `<option value="${v}"${push.cpValue === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button></div>
       </form>
@@ -1067,7 +1072,7 @@ Authorization: Bearer plms_…
 Content-Type: application/json
 
 ${esc(sample)}</pre>
-        <p>Required: <code>crm_id</code>, <code>name</code>, <code>phone</code> (10-digit mobile). Optional: <code>email</code>, <code>source</code>, <code>notes</code>, <code>assigned_to</code> (salesperson's mobile number or name in this dashboard).</p>
+        <p>Required: <code>crm_id</code>, <code>name</code>, <code>phone</code> (10-digit Indian mobile, or + and country code for other countries). Optional: <code>email</code>, <code>source</code>, <code>notes</code>, <code>assigned_to</code> (salesperson's mobile number or name in this dashboard).</p>
         <p><b>Reply</b> (201 when created, 200 when updated or linked to someone already on the page):</p>
         <pre>${esc(reply)}</pre>
         <p>Send <code>link</code> to the client (e.g. by WhatsApp). It greets them by name, and their visits are recorded against this lead. If the phone number already belongs to a different CRM lead, the reply is 409 with <code>phone_already_mapped</code> and that lead's <code>mapped_crm_id</code>; nothing changes.</p>

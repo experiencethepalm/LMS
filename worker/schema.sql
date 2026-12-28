@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS salespeople (
 
 CREATE TABLE IF NOT EXISTS leads (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  phone       TEXT NOT NULL UNIQUE,      -- 10-digit Indian mobile
+  phone       TEXT NOT NULL UNIQUE,      -- Indian mobile as 10 digits; other countries as +<code><number>
   name        TEXT NOT NULL,
   profession  TEXT,
   first_ref   TEXT,                      -- salesperson credited at first verification

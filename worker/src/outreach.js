@@ -2,7 +2,7 @@
 import { pushLead } from './crm.js';
 import { apiLog } from './apilog.js';
 import { PROJECTS, DEFAULT_PROJECT, touchProject } from './projects.js';
-import { json, bad, now, clean, readJson, normalisePhone, newShareId } from './lib.js';
+import { json, bad, now, clean, readJson, normalisePhone, waNumber, newShareId } from './lib.js';
 
 const WA_KEYS = ['wa_brief_template', 'wa_brief_name_param', 'wa_brief_link_param'];
 
@@ -37,7 +37,7 @@ export async function addLeads(request, env, me, log, ctx) {
   const created = [], existing = [], invalid = [], seen = new Set();
   for (const [i, r] of rows.entries()) {
     const name = clean(r.name, 80), phone = normalisePhone(r.phone);
-    if (!name || !phone) { invalid.push({ row: i + 1, name: name || '', phone: clean(r.phone, 20), reason: !name ? 'Name missing' : 'Not a valid 10-digit mobile number' }); continue; }
+    if (!name || !phone) { invalid.push({ row: i + 1, name: name || '', phone: clean(r.phone, 20), reason: !name ? 'Name missing' : 'Not a valid mobile number (foreign numbers need + and the country code)' }); continue; }
     if (seen.has(phone)) { invalid.push({ row: i + 1, name, phone, reason: 'Same number twice in this list' }); continue; }
     seen.add(phone);
     const ex = await env.DB.prepare('SELECT id, name FROM leads WHERE phone=?').bind(phone).first();
@@ -97,7 +97,7 @@ export async function sendBrief(env, me, leadId) {
     const base = String(env.WATI_API_ENDPOINT || 'https://live-mt-server.wati.io').replace(/\/api\/ext\/v3.*$/, '').replace(/\/+$/, '');
     const token = String(env.WATI_ACCESS_TOKEN || '').replace(/^Bearer\s+/i, '');
     let text = '', st = null; const t0 = Date.now();
-    const payload = { template_name: s.template, broadcast_name: `unity_brief_${new Date().toISOString().slice(0, 10)}`, recipients: [{ phone_number: `91${l.phone}`, custom_params: [{ name: s.nameParam, value: first }, { name: s.linkParam, value: link }] }] };
+    const payload = { template_name: s.template, broadcast_name: `unity_brief_${new Date().toISOString().slice(0, 10)}`, recipients: [{ phone_number: waNumber(l.phone), custom_params: [{ name: s.nameParam, value: first }, { name: s.linkParam, value: link }] }] };
     const record = () => apiLog(env, { direction: 'out', service: 'Wati (project brief)', url: '/api/ext/v3/messageTemplates/send', leadId: l.id, request: payload, status: st, response: text, ms: Date.now() - t0 });
     try {
       const res = await fetch(`${base}/api/ext/v3/messageTemplates/send`, {

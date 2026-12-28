@@ -2,7 +2,7 @@
 import { inventoryFeed } from './inventory.js';
 import { checkKey } from './crm.js';
 import { PROJECTS, projectOf, touchProject } from './projects.js';
-import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, sixDigitCode, readJson, newShareId } from './lib.js';
+import { json, bad, now, sha256, signToken, verifyToken, bearer, normalisePhone, clean, showPhone, waNumber, sixDigitCode, readJson, newShareId } from './lib.js';
 import { sendOtp } from './otp.js';
 import { scoreLead } from './score.js';
 import { askAssistant } from './chat.js';
@@ -84,10 +84,10 @@ async function route(request, env, ctx) {
 
 async function otpStart(request, env) {
   const body = await readJson(request);
-  const phone = normalisePhone(body.phone);
+  const phone = normalisePhone(body.phone, true);
   const name = clean(body.name, 80);
   if (!name || name.length < 2) return bad('Please enter your full name.');
-  if (!phone) return bad('Please enter a valid 10-digit mobile number.');
+  if (!phone) return bad(String(body.phone || '').startsWith('+') ? 'Please check the number and the country code.' : 'Please enter a valid 10-digit mobile number.');
   if (body.consent !== true) return bad('Please accept the consent to continue.');
 
   const ip = request.headers.get('cf-connecting-ip') || 'local';
@@ -110,12 +110,12 @@ async function otpStart(request, env) {
     .bind(phone, await sha256(`${phone}:${code}:${env.TOKEN_SECRET}`), t + OTP_TTL, t, ip, pending).run();
 
   const sent = await sendOtp(env, phone, code);
-  return json({ ok: true, channel: sent.channel, ...(sent.devCode ? { devCode: sent.devCode } : {}) });
+  return json({ ok: true, channel: sent.channel, to: showPhone(phone), e164: `+${waNumber(phone)}`, ...(sent.devCode ? { devCode: sent.devCode } : {}) });
 }
 
 async function otpVerify(request, env, ctx) {
   const body = await readJson(request);
-  const phone = normalisePhone(body.phone);
+  const phone = normalisePhone(body.phone, true);
   const code = String(body.code || '').replace(/\D/g, '');
   if (!phone || code.length !== 6) return bad('Please enter the 6-digit code.');
 
@@ -312,7 +312,7 @@ async function buyerRequest(request, env, ctx) {
   const kind = body.kind === 'site_visit' ? 'site_visit' : 'callback';
   await env.DB.prepare('INSERT INTO requests (lead_id, kind, preferred_date, slot, message, created_at) VALUES (?,?,?,?,?,?)')
     .bind(lead.id, kind, clean(body.date, 20) || null, clean(body.slot, 40) || null, clean(body.message, 300) || null, now()).run();
-  ctx.waitUntil(alert(env, `${kind === 'site_visit' ? '🏠 Site visit request' : '📞 Callback request'} — ${lead.name} (${lead.phone})` +
+  ctx.waitUntil(alert(env, `${kind === 'site_visit' ? '🏠 Site visit request' : '📞 Callback request'} — ${lead.name} (${showPhone(lead.phone)})` +
     (body.date ? ` · ${clean(body.date, 20)} ${clean(body.slot, 40)}` : '') + (lead.first_ref ? ` · ref ${lead.first_ref}` : '')));
   return json({ ok: true });
 }
