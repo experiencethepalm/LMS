@@ -10,7 +10,8 @@
 import { askAssistant } from './chat.js';
 import { PROJECTS, touchProject } from './projects.js';
 import { apiLog } from './apilog.js';
-import { json, bad, now, clean, normalisePhone, isForeign, newShareId, sha256, readJson } from './lib.js';
+import { feedbackChat, justAsked, asText } from './feedback-chat.js';
+import { json, bad, now, clean, normalisePhone, isForeign, waNumber, newShareId, sha256, readJson } from './lib.js';
 
 const PAUSE_AFTER_HUMAN = 24 * 3600;   // bot stays quiet in a chat for 24h after a team member writes or a hand-off
 const DAILY_LIMIT = 40;
@@ -30,26 +31,40 @@ export async function watiInbound(request, env, ctx) {
 
 async function handle(env, b) {
   const cfg = await aiSettingsRaw(env);
-  if (cfg.mode === 'off') return;
   const phone = normalisePhone(`+${String(b.waId || '').replace(/\D/g, '')}`);   // waId always carries the country code
-  if (!phone || isForeign(phone)) return;                                   // non-Indian numbers: leave to the team
+  if (!phone) return;
 
   // A message sent from our side that the bot did not write = a team member stepped in → pause the bot
   // (Template sends such as the OTP and the project brief are ignored: they're automatic, not a person.)
   const ev = String(b.eventType || '');
   if (/template/i.test(ev)) return;
-  if (b.owner === true || /sessionMessageSent/i.test(ev)) return humanReplied(env, phone, clean(b.text, 4000));
+  if (b.owner === true || /sessionMessageSent/i.test(ev)) {
+    if (cfg.mode === 'off' || isForeign(phone) || (await justAsked(env, phone))) return;
+    return humanReplied(env, phone, clean(b.text, 4000));
+  }
+
+  const m = {
+    phone, id: String(b.whatsappMessageId || b.id || ''), name: clean(b.senderName, 80), ts: b.timestamp,
+    type: String(b.type || 'text').toLowerCase(),
+    text: clean(b.buttonReply?.text || b.listReply?.title || b.interactiveButtonReply?.title || b.text, 600),
+  };
+  // Taps are logged so the debug console shows exactly what Wati sends
+  if (m.type !== 'text' && ['button', 'interactive'].includes(m.type)) await apiLog(env, { direction: 'in', service: 'Wati → us (tap)', url: '/api/wati/inbound', request: b, status: 200, response: '' });
+  // Site visit feedback questions come first and have their own on/off setting
+  if (await feedbackChat(env, {
+    testNumbers: cfg.testNumbers,
+    send: (text, leadId) => reply(env, phone, text, leadId),
+    ask: (step, body, leadId) => askChoice(env, phone, step, body, leadId),
+    alert: (text) => alert(env, text),
+  }, m)) return;
+  if (cfg.mode === 'off' || isForeign(phone)) return;   // AI replies: non-Indian numbers are left to the team
 
   const ch = {
     name: 'WhatsApp', key: phone, mode: cfg.mode, testNumbers: cfg.testNumbers,
     send: (text, leadId) => reply(env, phone, text, leadId),
     assign: cfg.handoffEmail ? (leadId) => assign(env, phone, cfg.handoffEmail, leadId) : null,
   };
-  await respond(env, ch, {
-    phone, id: String(b.whatsappMessageId || b.id || ''), name: clean(b.senderName, 80), ts: b.timestamp,
-    type: String(b.type || 'text').toLowerCase(),
-    text: clean(b.text || b.buttonReply?.text || b.listReply?.title || b.interactiveButtonReply?.title, 600),
-  });
+  await respond(env, ch, m);
 }
 
 // Someone on the team wrote in the chat (Wati inbox or the phone app): the bot stays quiet there for a while
@@ -175,9 +190,30 @@ function wati(env) {
   };
 }
 
+// A question with answers to tap. If Wati refuses it, the same question goes as text with numbered answers.
+async function askChoice(env, phone, step, body, leadId) {
+  const { base, token } = wati(env);
+  const titles = step.options.map(([, title]) => title);
+  const payload = { target: waNumber(phone), type: step.kind, ...(step.kind === 'list'
+    ? { list_message: { body, button_text: step.button, sections: [{ title: 'Answers', rows: titles.map((title) => ({ title })) }] } }
+    : { button_message: { body, buttons: titles.map((text) => ({ text })) } }) };
+  const t0 = Date.now();
+  let st = 0, out = '', ok = false;
+  try {
+    const res = await fetch(`${base}/api/ext/v3/conversations/messages/interactive`, {
+      method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    st = res.status; out = await res.text();
+    let d = {}; try { d = JSON.parse(out); } catch {}
+    ok = res.ok && d.success !== false && d.result !== false && d.ok !== false;
+  } catch (e) { out = String(e.message || e); }
+  await apiLog(env, { direction: 'out', service: 'Wati (feedback question)', url: '/api/ext/v3/conversations/messages/interactive', leadId, request: payload, status: st, response: out, ms: Date.now() - t0 });
+  if (!ok) await reply(env, phone, asText(step, body), leadId);
+}
+
 async function reply(env, phone, text, leadId) {
   const { base, token } = wati(env);
-  const payload = { target: `91${phone}`, text };
+  const payload = { target: waNumber(phone), text };
   const t0 = Date.now();
   let st = 0, out = '';
   try {
