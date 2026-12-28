@@ -148,6 +148,7 @@
   let tabList = [];
   function renderTabs() {
     tabList = [['followups', 'Follow-ups'], ['clients', 'Clients'], ['partners', 'Channel partners'], ['requests', 'Visit & callback requests']];
+    tabList.push(['feedback', 'Visit feedback']);
     tabList.push(['inventory', 'Inventory']);
     if (isSuper()) tabList.push(['team', 'Team & roles'], ['activity', 'Team activity'], ['knowledge', 'AI knowledge'], ['integrations', 'CRM integration'], ['debug', 'Debug console']);
     const extra = tabList.slice(4);
@@ -168,7 +169,7 @@
     $$('#mainTabs button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
     if ($('#moreBtn')) $('#moreBtn').classList.toggle('on', tabList.findIndex(([k]) => k === t) >= 4);
     window.scrollTo(0, 0);
-    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, inventory: viewInventory, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations, debug: viewDebug }[t] || viewFollowups)();
+    ({ followups: viewFollowups, clients: viewClients, partners: viewPartners, requests: viewRequests, feedback: viewFeedback, inventory: viewInventory, team: viewTeam, activity: viewActivity, knowledge: viewKnowledge, integrations: viewIntegrations, debug: viewDebug }[t] || viewFollowups)();
   }
 
   // ---------- Follow-ups ----------
@@ -571,6 +572,7 @@
       <div class="box"><h4>Follow-ups <button class="btn ghost xs" id="addFu">+ Add</button></h4><div id="fuNewLead"></div>
         <div id="leadFus">${d.followups.map((f) => fuCard({ ...f, lead_id: null, partner_code: null }, t, true)).join('') || '<p class="small" style="margin:0">No follow-ups yet — add one so this client is not forgotten.</p>'}</div></div>
       ${d.requests.length ? `<div class="box"><h4>Requests</h4>${d.requests.map((r) => `<div class="tl"><span>${r.kind === 'site_visit' ? '🏠 Site visit' : '📞 Callback'} ${esc(r.preferred_date || '')} ${esc(r.slot || '')}${r.message ? ' — ' + esc(r.message) : ''}</span><span>${r.handled ? 'Handled' : 'Open'}</span></div>`).join('')}</div>` : ''}
+      ${(d.feedback || []).length ? `<div class="box"><h4>Site visit feedback</h4>${d.feedback.map((f) => `<div class="fb"><div class="fb-top">${stars(f.rating)}<span class="small">${when(f.created_at)}</span></div>${feedbackBody(f)}</div>`).join('')}</div>` : ''}
       <div class="box"><h4>Status & notes</h4>
         <form id="leadForm" class="form">
           <label>Status<select name="status">${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}" ${k === l.status ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -810,6 +812,34 @@
         <td>${r.handled ? 'Done' : `<button class="btn ghost xs" data-done="${r.id}">Mark done</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No requests yet.</td></tr>'}</tbody></table>`;
     $$('[data-lead]', $('#view')).forEach((a) => (a.onclick = (e) => { e.preventDefault(); openLead(a.dataset.lead); }));
     $$('[data-done]').forEach((b) => (b.onclick = async () => { await api(`/api/admin/requests/${b.dataset.done}`, { method: 'PATCH' }); viewRequests(); }));
+  }
+
+  // ---------- Site visit feedback ----------
+  const FB_LIKED = { location: 'Location', layout: 'Home layout', balconies: 'Balconies', amenities: 'Amenities', design: 'Building design', team: "Team's guidance" };
+  const FB_CONCERNS = { price: 'Price or payment plan', size: 'Size or layout', location: 'Location', possession: 'Possession date', comparing: 'Comparing projects', family: 'Family discussion', nothing: 'Nothing, all clear' };
+  const FB_NEXT = { call: 'Wants a call', visit: 'Wants to visit again', none: 'No follow-up needed now' };
+  const stars = (n) => `<span class="fb-stars" role="img" aria-label="${n} out of 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+  const feedbackBody = (f) => `
+    ${f.liked.length ? `<div class="fb-line"><span>Liked</span><b>${f.liked.map((k) => esc(FB_LIKED[k] || k)).join(', ')}</b></div>` : ''}
+    ${f.concerns.length ? `<div class="fb-line"><span>On their mind</span><b>${f.concerns.map((k) => esc(FB_CONCERNS[k] || k)).join(', ')}</b></div>` : ''}
+    ${f.comment ? `<p class="fb-note">${esc(f.comment)}</p>` : ''}
+    <div class="fb-tags">${f.next_step ? `<span class="tag ${f.next_step === 'none' ? 'tag-via' : 'tag-ok'}">${FB_NEXT[f.next_step]}</span>` : ''}${f.wa_consent ? '<span class="tag tag-share">Agreed to WhatsApp updates</span>' : ''}${f.via === 'typed' ? '<span class="tag tag-via">Number typed, not verified</span>' : ''}</div>`;
+  async function viewFeedback() {
+    const link = new URL('feedback', siteUrl || location.origin).href;
+    $('#view').innerHTML = '<p class="empty">Loading…</p>';
+    const { feedback } = await api('/api/admin/feedback');
+    if (tab !== 'feedback') return;
+    const n = feedback.length;
+    const top = (key, names) => { const c = {}; feedback.forEach((f) => f[key].forEach((k) => { if (k !== 'nothing') c[k] = (c[k] || 0) + 1; })); const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best ? esc(names[best[0]] || best[0]) : '—'; };
+    $('#view').innerHTML = `
+      <div class="box"><h4>Form link</h4><p class="small" style="margin:0 0 8px">Share this with anyone who has visited. It asks for their name and number.</p>
+        <span class="linkbox"><input readonly value="${esc(link)}"><button class="btn ghost xs" data-copy="${esc(link)}">Copy link</button></span></div>
+      ${n ? `<div class="stats fb-stats"><div class="stat"><span>Responses</span><b>${n}</b></div><div class="stat"><span>Average rating</span><b>${(feedback.reduce((s, f) => s + f.rating, 0) / n).toFixed(1)}</b></div>
+        <div class="stat"><span>Most liked</span><b class="fb-word">${top('liked', FB_LIKED)}</b></div><div class="stat"><span>Most on their mind</span><b class="fb-word">${top('concerns', FB_CONCERNS)}</b></div></div>` : ''}
+      ${feedback.map((f) => `<div class="box fb"><div class="fb-top"><span>${f.lead_id ? `<a class="lnk" data-lead="${f.lead_id}">${esc(f.name)}</a>` : `<b class="sens">${esc(f.name)}</b> <span class="tag tag-cp">Not in client list</span>`} <a class="small sens" href="tel:${esc(telNo(f.phone))}">${esc(showNo(f.phone))}</a></span>${stars(f.rating)}</div>
+        ${feedbackBody(f)}<p class="small" style="margin:8px 0 0">${when(f.created_at)}${f.assigned_name ? ` · ${esc(f.assigned_name)}` : ''}</p></div>`).join('') || '<p class="empty">No feedback yet. Answers will show here as visitors send them.</p>'}`;
+    bindCopy($('#view'));
+    $$('[data-lead]', $('#view')).forEach((a) => (a.onclick = (e) => { e.preventDefault(); openLead(a.dataset.lead); }));
   }
 
   // ---------- Team & roles (super admin) ----------

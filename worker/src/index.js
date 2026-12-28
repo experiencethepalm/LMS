@@ -11,6 +11,7 @@ import { metaWebhook } from './meta.js';
 import { adminRoute, assignLead } from './admin.js';
 import { crmRoute, inviteOpen, pushLead, pushPending } from './crm.js';
 import { apiLog, loggedInbound } from './apilog.js';
+import { feedbackOpen, feedbackSubmit } from './feedback.js';
 
 const BUYER_TTL = 180 * 86400;   // verified buyers stay unlocked for 6 months on that device
 const OTP_TTL = 600;             // code valid 10 minutes
@@ -77,6 +78,8 @@ async function route(request, env, ctx) {
     return res;
   }
   if (p === '/api/invite' && m === 'POST') return inviteOpen(request, env);
+  if (p === '/api/feedback/open' && m === 'POST') return feedbackOpen(request, env);
+  if (p === '/api/feedback' && m === 'POST') return feedbackSubmit(request, env, ctx, alert);
   return bad('Not found', 404);
 }
 

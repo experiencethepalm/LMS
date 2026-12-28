@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Site visit feedback · The Palm Unity</title>
+  <meta name="description" content="Tell us about your visit to The Palm Unity, Kudasan. It takes about a minute." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#F6F3EE" />
+  <meta property="og:title" content="How was your visit to The Palm Unity?" />
+  <meta property="og:description" content="Share your feedback. It takes about a minute." />
+  <meta property="og:image" content="https://unity.thepalm.in/assets/img/the-palm-unity-share.jpg" />
+  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="feedback.css?v=1" />
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./">THE PALM <b>UNITY</b></a></header>
+  <main class="fbk">
+    <form id="form" novalidate>
+      <h1 id="hello">How was your visit?</h1>
+      <p class="muted lead">Your answers help us guide you better. This takes about a minute.</p>
+
+      <fieldset id="qRating">
+        <legend>How was your visit overall?</legend>
+        <div class="scale">
+          <label><input type="radio" name="rating" value="1" /><span><b>1</b>Poor</span></label>
+          <label><input type="radio" name="rating" value="2" /><span><b>2</b>Fair</span></label>
+          <label><input type="radio" name="rating" value="3" /><span><b>3</b>Good</span></label>
+          <label><input type="radio" name="rating" value="4" /><span><b>4</b>Very good</span></label>
+          <label><input type="radio" name="rating" value="5" /><span><b>5</b>Excellent</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>What did you like? <i>Choose any</i></legend>
+        <div class="opts">
+          <label><input type="checkbox" name="liked" value="location" /><span>Location</span></label>
+          <label><input type="checkbox" name="liked" value="layout" /><span>Home layout</span></label>
+          <label><input type="checkbox" name="liked" value="balconies" /><span>Balconies</span></label>
+          <label><input type="checkbox" name="liked" value="amenities" /><span>Amenities</span></label>
+          <label><input type="checkbox" name="liked" value="design" /><span>Building design</span></label>
+          <label><input type="checkbox" name="liked" value="team" /><span>Our team's guidance</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>What is still on your mind? <i>Choose any</i></legend>
+        <div class="opts">
+          <label><input type="checkbox" name="concerns" value="price" /><span>Price or payment plan</span></label>
+          <label><input type="checkbox" name="concerns" value="size" /><span>Size or layout</span></label>
+          <label><input type="checkbox" name="concerns" value="location" /><span>Location</span></label>
+          <label><input type="checkbox" name="concerns" value="possession" /><span>Possession date</span></label>
+          <label><input type="checkbox" name="concerns" value="comparing" /><span>Comparing other projects</span></label>
+          <label><input type="checkbox" name="concerns" value="family" /><span>Discussing with family</span></label>
+          <label><input type="checkbox" name="concerns" value="nothing" /><span>Nothing, all clear</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>What would you like next?</legend>
+        <div class="opts">
+          <label><input type="radio" name="next" value="call" /><span>A call from the team</span></label>
+          <label><input type="radio" name="next" value="visit" /><span>Another visit</span></label>
+          <label><input type="radio" name="next" value="none" /><span>Nothing for now</span></label>
+        </div>
+      </fieldset>
+
+      <label class="q" for="comment">Anything else you would like to tell us? <i>Optional</i></label>
+      <textarea id="comment" name="comment" rows="3" maxlength="1000"></textarea>
+
+      <div id="who" class="who">
+        <label>Your name<input name="name" autocomplete="name" maxlength="80" /></label>
+        <label>Mobile number<input name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="98765 43210" /></label>
+      </div>
+      <p id="known" class="small hidden">Answering as <b id="knownName"></b>. <button type="button" class="link" id="notMe">Not you?</button></p>
+
+      <label class="consent"><input type="checkbox" name="waConsent" /><span>Send me updates about The Palm Unity on WhatsApp. This is optional, and I can reply STOP at any time.</span></label>
+
+      <p class="error" id="error" role="alert"></p>
+      <button class="btn primary" id="send">Send feedback</button>
+      <p class="small">We keep your answers with your enquiry. <a href="privacy.html">Privacy notice</a></p>
+    </form>
+
+    <section id="done" class="hidden" tabindex="-1">
+      <h1>Thank you<span id="doneName"></span></h1>
+      <p class="lead" id="doneText"></p>
+      <a class="btn ghost" href="./">See The Palm Unity</a>
+    </section>
+  </main>
+  <footer class="foot"><p>The Palm Group · Gandhinagar, Gujarat</p><p class="small">RERA: PR/GJ/GANDHINAGAR/GANDHINAGAR/Gandhinagar Municipal Corporation/RAA17286/210826/311232</p></footer>
+  <script src="config.js?v=28"></script>
+  <script src="feedback.js?v=1"></script>
+</body>
+</html>

@@ -254,3 +254,23 @@ CREATE TABLE IF NOT EXISTS wa_seen (
   message_id TEXT PRIMARY KEY,
   ts         INTEGER NOT NULL
 );
+
+-- Answers to the site visit feedback form (feedback.html). lead_id is empty when the number isn't in the client list.
+CREATE TABLE IF NOT EXISTS visit_feedback (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  project     TEXT NOT NULL,
+  lead_id     INTEGER,
+  via         TEXT NOT NULL,             -- link = opened with their personal link, typed = typed their own number
+  name        TEXT NOT NULL,
+  phone       TEXT NOT NULL,
+  rating      INTEGER NOT NULL,          -- 1 to 5
+  liked       TEXT,                      -- JSON list of option ids
+  concerns    TEXT,                      -- JSON list of option ids
+  next_step   TEXT,                      -- call | visit | none
+  comment     TEXT,
+  wa_consent  INTEGER NOT NULL DEFAULT 0, -- 1 = ticked "send me updates on WhatsApp"
+  ip          TEXT,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_lead ON visit_feedback(lead_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_ip ON visit_feedback(ip, created_at);
