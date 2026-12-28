@@ -236,6 +236,15 @@ a.btn{text-decoration:none}
   .kv{grid-template-columns:110px 1fr}
   .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 }
+    /* site visit feedback */
+    .fb-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .fb-stars{color:#A97B2C;letter-spacing:1px;white-space:nowrap}.fb-stars i{font-style:normal;color:var(--line)}
+    .fb-line{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:14px;margin-top:6px}.fb-line span{color:var(--muted)}.fb-line b{font-weight:500}
+    @media (max-width:720px){.stats.fb-stats{grid-template-columns:1fr 1fr}.fb-stats .stat span{min-height:0}}
+    .fb-note{margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}
+    .fb-tags{margin-top:8px}
+    .stat b.fb-word{font-size:15px;line-height:1.4;padding-top:5px}
+    .fb+.fb:not(.box){border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
     /* inventory */
     .st-available{--c:#2e8b57}.st-hold{--c:#d39b2a}.st-sold{--c:#9a9a9a}.st-resale{--c:#3f7fbf}.st-lease{--c:#8a5cc2}
     i.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
@@ -286,6 +295,6 @@ a.btn{text-decoration:none}
   <div class="scrim hidden" id="scrim"></div>
 
   <script src="../config.js?v=28"></script>
-  <script src="admin.js?v=56"></script>
+  <script src="admin.js?v=57"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ import { aiSettings, saveAiSettings } from './whatsapp.js';
 import { metaConnect } from './meta.js';
 import { PROJECTS } from './projects.js';
 import { inventoryAdmin } from './inventory.js';
+import { listFeedback, feedbackFor } from './feedback.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -147,6 +148,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     return json({ ok: true });
   }
   if (p.startsWith('/api/admin/inventory')) { const r = await inventoryAdmin(request, env, url, p, m, me, log); if (r) return r; }
+  if (p === '/api/admin/feedback' && m === 'GET') return listFeedback(env);
   if (p === '/api/admin/requests' && m === 'GET') return listRequests(env);
   const rm = p.match(/^\/api\/admin\/requests\/(\d+)$/);
   if (rm && m === 'PATCH') return markRequest(env, me, Number(rm[1]));
@@ -308,6 +310,7 @@ async function leadDetail(env, me, id) {
   }).sort((a, b) => (b.last_at || 0) - (a.last_at || 0));
   const chats = (await env.DB.prepare("SELECT role, content, ts, COALESCE(project,'unity') AS project FROM chats WHERE lead_id=? ORDER BY ts, id").bind(id).all()).results;
   const requests = (await env.DB.prepare('SELECT * FROM requests WHERE lead_id=? ORDER BY created_at DESC').bind(id).all()).results;
+  const feedback = await feedbackFor(env, id);
   const referrer = lead.referred_by ? await env.DB.prepare('SELECT id, name FROM leads WHERE id=?').bind(lead.referred_by).first() : null;
   const referees = (await env.DB.prepare('SELECT id, name, status, created_at FROM leads WHERE referred_by=? ORDER BY created_at').bind(id).all()).results;
   const opens = (await env.DB.prepare(
@@ -342,7 +345,7 @@ async function leadDetail(env, me, id) {
   if (lead.cold_at) s.priority = 'P5';
   if (lead.followed_up_by) lead.followed_up_name = (await env.DB.prepare('SELECT name FROM salespeople WHERE code=?').bind(lead.followed_up_by).first())?.name || lead.followed_up_by;
   lead.needs_followup = needsFollowUp(lead);
-  return json({ lead, ...s, projectActivity, timeline: journey, network, chats, requests, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests, projectActivity[0]?.project || 'unity') });
+  return json({ lead, ...s, projectActivity, timeline: journey, network, chats, requests, feedback, followups, source, assigned, openingLine: openingLine(lead, s, chats, requests, projectActivity[0]?.project || 'unity') });
 }
 
 function openingLine(lead, s, chats, requests, project = 'unity') {
@@ -602,6 +605,7 @@ async function deleteLead(env, me, id) {
     env.DB.prepare('DELETE FROM chats WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM requests WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM followups WHERE lead_id=?').bind(id),
+    env.DB.prepare('DELETE FROM visit_feedback WHERE lead_id=? OR phone=?').bind(id, lead.phone),
     env.DB.prepare('DELETE FROM link_opens WHERE by_lead=?').bind(id),
     env.DB.prepare('UPDATE link_opens SET verified_lead=NULL WHERE verified_lead=?').bind(id),
     env.DB.prepare('UPDATE leads SET referred_by=NULL WHERE referred_by=?').bind(id),
