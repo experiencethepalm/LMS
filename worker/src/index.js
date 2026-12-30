@@ -12,6 +12,7 @@ import { adminRoute, assignLead } from './admin.js';
 import { crmRoute, inviteOpen, pushLead, pushPending } from './crm.js';
 import { apiLog, loggedInbound } from './apilog.js';
 import { feedbackOpen, feedbackSubmit } from './feedback.js';
+import { queueVerified, sendRequestMessage, sendDue } from './auto-messages.js';
 
 const BUYER_TTL = 180 * 86400;   // verified buyers stay unlocked for 6 months on that device
 const OTP_TTL = 600;             // code valid 10 minutes
@@ -35,6 +36,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(pushPending(env));
+    ctx.waitUntil(sendDue(env).catch((e) => console.error('auto messages', e)));
   },
 };
 
@@ -159,6 +161,7 @@ async function otpVerify(request, env, ctx) {
   const mine = await env.DB.prepare('SELECT share_id FROM leads WHERE id=?').bind(leadId).first();
   // New verified lead → send it to the CRM in the background (never slows down or blocks the visitor)
   if (isNew && ctx?.waitUntil) ctx.waitUntil(pushLead(env, leadId).catch(() => {}));
+  if (ctx?.waitUntil) ctx.waitUntil(queueVerified(env, leadId, project).catch((e) => console.error('auto message', e)));
 
   const token = await signToken({ sub: leadId, role: 'buyer' }, env.TOKEN_SECRET, BUYER_TTL);
   return json({ ok: true, token, name: info.name, shareId: mine.share_id, isNew, leadId, content: PROJECTS[project].content });
@@ -317,6 +320,7 @@ async function buyerRequest(request, env, ctx) {
     .bind(lead.id, kind, clean(body.date, 20) || null, clean(body.slot, 40) || null, clean(body.message, 300) || null, now()).run();
   ctx.waitUntil(alert(env, `${kind === 'site_visit' ? '🏠 Site visit request' : '📞 Callback request'} — ${lead.name} (${showPhone(lead.phone)})` +
     (body.date ? ` · ${clean(body.date, 20)} ${clean(body.slot, 40)}` : '') + (lead.first_ref ? ` · ref ${lead.first_ref}` : '')));
+  ctx.waitUntil(sendRequestMessage(env, lead, projectOf(request), kind, clean(body.date, 20), clean(body.slot, 40)).catch((e) => console.error('auto message', e)));
   return json({ ok: true });
 }
 

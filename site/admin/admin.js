@@ -534,7 +534,7 @@
       arrived_via: `Received the link from ${e.target}`, share_open: 'Someone opened the link they shared (not verified yet)', share_open_verified: `${e.target} opened the link they shared`,
       referral_verified: `${e.target} verified via their link`, session_start: 'Opened the page', project_open: `Opened ${projectLabel(e.target)} for the first time (already verified)`, floorplan_open: `Opened floor plan: ${e.target}`, brochure_open: 'Opened the brochure',
       gallery_open: 'Viewed a photo', walkthrough_play: 'Played the walkthrough', cta: e.target === 'share' ? 'Tapped Share' : `Tapped ${e.target}`,
-      crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, reactivated: 'Active again — moved out of cold', wa_brief: `${e.target} sent the project brief on WhatsApp`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
+      crm_created: 'Added from the CRM', staff_added: `Added by ${e.target}`, reactivated: 'Active again — moved out of cold', wa_brief: `${e.target} sent the project brief on WhatsApp`, wa_auto: `Automatic WhatsApp sent: ${WA_AUTO[e.target] || e.target}`, invite_open: 'Opened their personal link', map: (e.target || '').startsWith('place:') ? `Checked commute to ${e.target.slice(6)}` : `Viewed nearby ${(e.target || '').slice(4)} on map`, staff: e.target,
     }[e.type] || e.type);
     const wa = `https://wa.me/${waNo(l.phone)}?text=${encodeURIComponent(d.openingLine)}`;
     const t = Date.now() / 1000;
@@ -1041,8 +1041,9 @@
     load();
   }
 
+  const WA_AUTO = { verified: 'number verified', site_visit: 'site visit request', callback: 'call back request' };
   async function viewIntegrations() {
-    const [d, pu, wr, ar] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp'), api('/api/admin/integrations/whatsapp-ai').catch(() => null)]);
+    const [d, pu, wr, ar, au] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp'), api('/api/admin/integrations/whatsapp-ai').catch(() => null), api('/api/admin/integrations/whatsapp-auto').catch(() => null)]);
     const push = pu.push, wa = wr.wa, ai = ar && ar.ai;
     const base = C.API_BASE;
     const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: 'Facebook ads', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
@@ -1072,7 +1073,12 @@
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button>${ai.paused ? '<button type="button" class="btn ghost sm" id="aiResume">Let the AI answer all chats again</button>' : ''}</div>
       </form>` : '';
-    $('#view').innerHTML = aiBox + `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
+    const autoBox = au ? `<div class="box"><h4>Automatic WhatsApp messages</h4>
+        <p class="small" style="margin:0 0 10px">Sent from your WATI number to every client, whatever their priority: about 10 minutes after they verify, and straight after a site visit or call back request. When someone taps a button on them, it goes to Visit &amp; callback requests and the client gets a short reply. Test numbers are the ones set in WhatsApp AI replies.</p>
+        <select id="autoMode" aria-label="Who gets the automatic messages" style="width:auto;max-width:100%;margin-bottom:10px">${[['off', 'Off'], ['test', 'Test numbers only'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${au.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        ${au.messages.map((x) => `<div class="tl"><span><b>${esc(projectLabel(x.project))}</b> · ${WA_AUTO[x.kind]}<br><span class="small">WATI template <code>${esc(x.template)}</code>${x.lastError ? `<br><span class="od" style="white-space:normal;overflow-wrap:anywhere">Last one failed: ${esc(x.lastError)}</span>` : ''}</span></span><span class="small">${x.sent} sent${x.failed ? `, ${x.failed} failed` : ''}</span></div>`).join('')}
+      </div>` : '';
+    $('#view').innerHTML = autoBox + aiBox + `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
         <p class="small" style="margin:0 0 10px">Used by the “Send project brief” button. It sends your approved Wati template with the client's first name and their personal link to unity.thepalm.in (their visits are then tracked against them).
         <br><b>Status:</b> ${wa.template ? `<span class="tag tag-ok">On</span> · template <code>${esc(wa.template)}</code> · ${wa.sent} client${wa.sent === 1 ? '' : 's'} sent` : '<span class="tag">Not set up</span>'}</p>
         <div class="grid2"><label>Template name <i>(exactly as in Wati)</i><input name="template" value="${esc(wa.template)}" placeholder="e.g. unity_project_brief"></label><span></span></div>
@@ -1129,6 +1135,7 @@ ${esc(JSON.stringify({ cp_id: 'C234095', cp_code: 'CP0013', name: 'Raj Shukla', 
         <pre>GET ${esc(base)}/api/crm/channel-partners/C234095
 Authorization: Bearer plms_…</pre>
       </div>`;
+    if ($('#autoMode')) $('#autoMode').onchange = async (e) => { try { await api('/api/admin/integrations/whatsapp-auto', { method: 'POST', body: JSON.stringify({ mode: e.target.value }) }); toast('Saved'); } catch (err) { toast(err.message); viewIntegrations(); } };
     if ($('#aiF')) bindCopy($('#aiF'));
     if ($('#aiF')) $('#aiF').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
