@@ -287,3 +287,19 @@ CREATE TABLE IF NOT EXISTS wa_feedback (
   misses      INTEGER NOT NULL DEFAULT 0, -- replies in a row that were not an answer
   updated_at  INTEGER NOT NULL
 );
+
+-- Automatic WhatsApp messages: one row per message, sent once (worker/src/auto-messages.js)
+CREATE TABLE IF NOT EXISTS wa_auto (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  lead_id     INTEGER NOT NULL,
+  project     TEXT NOT NULL,
+  kind        TEXT NOT NULL,             -- verified | site_visit | callback
+  params      TEXT NOT NULL,             -- JSON: template variables
+  status      TEXT NOT NULL,             -- pending | sending | sent | failed | skipped
+  error       TEXT,
+  due_at      INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  sent_at     INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_wa_auto_lead ON wa_auto(lead_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_wa_auto_due ON wa_auto(status, due_at);

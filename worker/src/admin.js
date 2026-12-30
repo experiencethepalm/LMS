@@ -20,6 +20,7 @@ import { PROJECTS } from './projects.js';
 import { inventoryAdmin } from './inventory.js';
 import { listFeedback, feedbackFor } from './feedback.js';
 import { feedbackMode } from './feedback-chat.js';
+import { autoSettings, saveAutoSettings } from './auto-messages.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -75,6 +76,13 @@ export async function adminRoute(request, env, url, p, m, ctx) {
   if (p === '/api/admin/integrations/whatsapp' && m === 'POST') return isSuper ? saveWaSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp-ai' && m === 'GET') return isSuper ? aiSettings(request, env) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/whatsapp-ai' && m === 'POST') return isSuper ? saveAiSettings(request, env, me) : bad('Only super admins can manage integrations.', 403);
+  if (p === '/api/admin/integrations/whatsapp-auto' && (m === 'GET' || m === 'POST')) {
+    if (!isSuper) return bad('Only super admins can manage integrations.', 403);
+    if (m === 'GET') return autoSettings(env);
+    const r = await saveAutoSettings(request, env, me);
+    if (r.ok) await log(env, me, 'auto_messages', null, null, `Automatic WhatsApp messages: ${(await r.clone().json()).mode}`);
+    return r;
+  }
   if (p === '/api/admin/integrations/meta-connect' && m === 'POST') return isSuper ? metaConnect(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const wm = p.match(/^\/api\/admin\/leads\/(\d+)\/whatsapp$/);
   if (wm && m === 'POST') {
@@ -616,6 +624,7 @@ async function deleteLead(env, me, id) {
     env.DB.prepare('DELETE FROM followups WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM visit_feedback WHERE lead_id=? OR phone=?').bind(id, lead.phone),
     env.DB.prepare('DELETE FROM wa_feedback WHERE phone=?').bind(lead.phone),
+    env.DB.prepare('DELETE FROM wa_auto WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM link_opens WHERE by_lead=?').bind(id),
     env.DB.prepare('UPDATE link_opens SET verified_lead=NULL WHERE verified_lead=?').bind(id),
     env.DB.prepare('UPDATE leads SET referred_by=NULL WHERE referred_by=?').bind(id),

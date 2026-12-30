@@ -11,6 +11,7 @@ import { askAssistant } from './chat.js';
 import { PROJECTS, touchProject } from './projects.js';
 import { apiLog } from './apilog.js';
 import { feedbackChat, justAsked, asText } from './feedback-chat.js';
+import { autoTap } from './auto-messages.js';
 import { json, bad, now, clean, normalisePhone, isForeign, waNumber, newShareId, sha256, readJson } from './lib.js';
 
 const PAUSE_AFTER_HUMAN = 24 * 3600;   // bot stays quiet in a chat for 24h after a team member writes or a hand-off
@@ -55,6 +56,15 @@ async function handle(env, b) {
     testNumbers: cfg.testNumbers,
     send: (text, leadId) => reply(env, phone, text, leadId),
     ask: (step, body, leadId) => askChoice(env, phone, step, body, leadId),
+    alert: (text) => alert(env, text),
+  }, m)) return;
+  // Buttons on the automatic messages (verified, visit request, call back request) go to the team
+  if (await autoTap(env, {
+    send: async (text, leadId) => {
+      // Remembered so our own echo is not taken for a team member. "Chat here instead" leaves the AI free to answer.
+      await saveThread(env, phone, { last_bot_text: text, last_bot_at: now(), ...(/type your question/.test(text) ? {} : { paused_until: now() + PAUSE_AFTER_HUMAN }) });
+      await reply(env, phone, text, leadId);
+    },
     alert: (text) => alert(env, text),
   }, m)) return;
   if (cfg.mode === 'off' || isForeign(phone)) return;   // AI replies: non-Indian numbers are left to the team
