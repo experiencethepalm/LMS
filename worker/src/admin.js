@@ -625,6 +625,7 @@ async function deleteLead(env, me, id) {
     env.DB.prepare('DELETE FROM visit_feedback WHERE lead_id=? OR phone=?').bind(id, lead.phone),
     env.DB.prepare('DELETE FROM wa_feedback WHERE phone=?').bind(lead.phone),
     env.DB.prepare('DELETE FROM wa_auto WHERE lead_id=?').bind(id),
+    env.DB.prepare('DELETE FROM wa_pick WHERE lead_id=?').bind(id),
     env.DB.prepare('DELETE FROM link_opens WHERE by_lead=?').bind(id),
     env.DB.prepare('UPDATE link_opens SET verified_lead=NULL WHERE verified_lead=?').bind(id),
     env.DB.prepare('UPDATE leads SET referred_by=NULL WHERE referred_by=?').bind(id),

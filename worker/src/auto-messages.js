@@ -5,15 +5,15 @@
 //   callback    straight after a call back request
 //
 // Setting wa_auto_mode: off | test | on (dashboard, CRM integration tab). "test" sends only to super admins + the AI test numbers.
+// Taps on their buttons are handled in auto-picker.js.
 // Nothing is queued for people the setting leaves out, so switching to "on" never sends a backlog.
-import { json, bad, now, clean, normalisePhone, waNumber, showPhone, sha256, readJson } from './lib.js';
+import { json, bad, now, clean, normalisePhone, waNumber, readJson } from './lib.js';
 import { PROJECTS } from './projects.js';
 import { apiLog } from './apilog.js';
 
 const VERIFIED_DELAY = 300;     // the 10-minute cron picks it up 5 to 15 minutes after verifying
 const TOO_LATE = 2 * 3600;      // a "you are verified" message this late would only confuse
 const DAILY_LIMIT = 6;          // request messages per client per day
-const TAP_WINDOW = 7 * 86400;   // buttons are ours for a week after the message
 
 // Template names must match Wati exactly: unity_number_verified, altezza_visit_request ...
 const TEMPLATES = { verified: 'number_verified', site_visit: 'visit_request', callback: 'callback_request' };
@@ -108,40 +108,12 @@ async function send(env, row) {
     await apiLog(env, { direction: 'out', service: 'Wati (automatic message)', url: '/api/ext/v3/messageTemplates/send', leadId: row.lead_id, request: payload, status: st, response: text, ms: Date.now() - t0 });
   }
   await env.DB.prepare('UPDATE wa_auto SET status=?, error=?, sent_at=? WHERE id=?').bind(error ? 'failed' : 'sent', error, error ? null : now(), row.id).run();
-  if (!error) await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts, project) VALUES (?,?,?,?,?,?)').bind(row.lead_id, 'wa_auto', row.kind, 0, now(), row.project).run();
-}
-
-// ---------- Buttons on these messages ----------
-const TAPS = {
-  'book a visit': { kind: 'site_visit', note: 'Tapped "Book a visit" on WhatsApp', reply: 'Thank you. Our team will message you here to fix a day and time for your visit.' },
-  'request a call': { kind: 'callback', note: 'Tapped "Request a call" on WhatsApp', reply: 'Thank you. Our team will call you on this number.' },
-  'change day or time': { kind: 'site_visit', note: 'Wants another day or time', reply: 'Of course. Please tell us the day and time that suit you, and our team will confirm.' },
-  'change the time': { kind: 'callback', note: 'Wants another time', reply: 'Of course. Please tell us a better time, and our team will call you then.' },
-  'chat here instead': { kind: 'callback', note: 'Prefers to chat on WhatsApp', reply: 'Of course. Please type your question here, and our team will reply.' },
-};
-
-// Puts a tap on the team's request list and answers it. ch = { send(text, leadId), alert(text) }, m = { phone, id, type, text, ts }
-// Returns true when the tap was on one of these messages.
-export async function autoTap(env, ch, m) {
-  if (!['button', 'interactive'].includes(m.type)) return false;
-  const tap = TAPS[String(m.text || '').toLowerCase().replace(/\s+/g, ' ').trim()];
-  if (!tap) return false;
-  const t = now();
-  const last = await env.DB.prepare(
-    "SELECT a.project, a.lead_id, l.name FROM wa_auto a JOIN leads l ON l.id=a.lead_id WHERE l.phone=? AND a.status='sent' AND a.sent_at>? ORDER BY a.sent_at DESC, a.id DESC LIMIT 1"
-  ).bind(m.phone, t - TAP_WINDOW).first();
-  if (!last) return false;
-  const mid = `auto:${m.id || await sha256(`${m.phone}:${m.text}:${m.ts || ''}`)}`.slice(0, 200);
-  if (!(await env.DB.prepare('INSERT OR IGNORE INTO wa_seen (message_id, ts) VALUES (?,?)').bind(mid, t).run()).meta?.changes) return true;
-
-  const note = `${tap.note} (${PROJECTS[last.project]?.name || last.project})`;
-  const open = await env.DB.prepare('SELECT id, message FROM requests WHERE lead_id=? AND kind=? AND handled=0 ORDER BY id DESC LIMIT 1').bind(last.lead_id, tap.kind).first();
-  if (!open) await env.DB.prepare('INSERT INTO requests (lead_id, kind, message, created_at) VALUES (?,?,?,?)').bind(last.lead_id, tap.kind, note, t).run();
-  else if (!String(open.message || '').includes(note)) await env.DB.prepare('UPDATE requests SET message=? WHERE id=?').bind([open.message, note].filter(Boolean).join(' · ').slice(0, 600), open.id).run();
-  await env.DB.prepare('UPDATE leads SET last_seen=? WHERE id=?').bind(t, last.lead_id).run();
-  await ch.send(tap.reply, last.lead_id);
-  await ch.alert(`💬 ${last.name} (${showPhone(m.phone)}): ${note}`);
-  return true;
+  if (error) return;
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts, project) VALUES (?,?,?,?,?,?)').bind(row.lead_id, 'wa_auto', row.kind, 0, now(), row.project),
+    // If they type a reply, Ask The Palm already knows which project it is about
+    env.DB.prepare('INSERT INTO wa_threads (phone, project) VALUES (?,?) ON CONFLICT(phone) DO UPDATE SET project=excluded.project').bind(row.phone, row.project),
+  ]);
 }
 
 // ---------- Settings (super admins) ----------

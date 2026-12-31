@@ -53,23 +53,25 @@ export async function teamUpdates(env) {
 
 // Extra rules when the assistant answers on WhatsApp (via Wati) instead of on the project page.
 // They come last in the prompt and win over the page rules above.
-const whatsappRules = (project) => {
+// attended false: nobody reads that inbox, so the team follows up with a call instead of a message.
+const whatsappRules = (project, attended) => {
+  const followUp = attended ? 'a team member will message them here shortly' : 'a team member will call them on this number (never say that a person will reply in this chat, because nobody reads it)';
   const site = project === 'altezza' ? 'https://altezza.thepalm.in' : 'https://unity.thepalm.in';
   return `
 
 WHATSAPP CHANNEL (these rules override any rule above that mentions the page or its buttons):
 - You are replying on The Palm Group's WhatsApp number, not on the project page. The person may not have seen the page and has NOT verified there; treat them as an interested home buyer.
-- There are no buttons here. Instead of "Book visit", "Request callback" or "Share with family", say a team member will help them right here on WhatsApp.
+- There are no buttons here. Instead of "Book visit", "Request callback" or "Share with family", say ${attended ? 'a team member will help them right here on WhatsApp' : 'our team will call them on this number'}.
 - For floor plans, photos, the brochure or the walkthrough, share the live digital brochure link: ${site} (they open it with a quick WhatsApp code). Never send or promise PDFs or images.
 - Keep replies short for a phone screen: at most about 70 words. Plain text only; no markdown or asterisks.
-- If they want a site visit, a callback or a call, ask about price, cost, payment, discounts, offers or availability, want to talk to a person, or are upset, reply politely that a team member will message them here shortly, and end your message with the exact token [[HANDOFF]] on its own.
+- If they want a site visit, a callback or a call, ask about price, cost, payment, discounts, offers or availability, want to talk to a person, or are upset, reply politely that ${followUp}, and end your message with the exact token [[HANDOFF]] on its own.
 - Never ask them for documents, payments or personal details beyond their name and a preferred time to visit.`;
 };
 
 // Returns { reply, gap, handoff } — gap: the question was outside its knowledge; handoff: a person should take over (WhatsApp)
-export async function askAssistant(env, history, project = 'unity', channel = 'web') {
+export async function askAssistant(env, history, project = 'unity', channel = 'web', attended = true) {
   let system = project === 'altezza' ? buildAltezza() : buildSystem((await teamUpdates(env)).content);
-  if (channel === 'whatsapp') system += whatsappRules(project);
+  if (channel === 'whatsapp') system += whatsappRules(project, attended);
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {

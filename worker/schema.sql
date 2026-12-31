@@ -303,3 +303,14 @@ CREATE TABLE IF NOT EXISTS wa_auto (
 );
 CREATE INDEX IF NOT EXISTS idx_wa_auto_lead ON wa_auto(lead_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_wa_auto_due ON wa_auto(status, due_at);
+
+-- Day and time a client is choosing after tapping a button on an automatic message (worker/src/auto-picker.js)
+CREATE TABLE IF NOT EXISTS wa_pick (
+  phone      TEXT PRIMARY KEY,
+  lead_id    INTEGER NOT NULL,
+  project    TEXT NOT NULL,
+  kind       TEXT NOT NULL,              -- site_visit | callback
+  step       TEXT NOT NULL,              -- day | slot | question | chat | done
+  date       TEXT,                       -- chosen day (YYYY-MM-DD)
+  updated_at INTEGER NOT NULL
+);
