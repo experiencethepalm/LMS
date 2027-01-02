@@ -80,7 +80,7 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     if (!isSuper) return bad('Only super admins can manage integrations.', 403);
     if (m === 'GET') return autoSettings(env);
     const r = await saveAutoSettings(request, env, me);
-    if (r.ok) { const d = await r.clone().json(); await log(env, me, 'auto_messages', null, null, `Automatic WhatsApp messages: ${d.mode}, portal introductions: ${d.introMode}`); }
+    if (r.ok) { const d = await r.clone().json(); await log(env, me, 'auto_messages', null, null, `Automatic WhatsApp messages: ${d.mode}, introductions: ${d.introMode}`); }
     return r;
   }
   if (p === '/api/admin/integrations/whatsapp-auto/test' && m === 'POST') return isSuper ? testIntro(request, env, me) : bad('Only super admins can manage integrations.', 403);
