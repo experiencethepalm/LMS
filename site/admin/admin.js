@@ -1174,7 +1174,7 @@ Authorization: Bearer plms_…</pre>
     if ($('#metaConnect')) $('#metaConnect').onclick = () => {
       const msg = $('#metaMsg'), ids = {}, events = [];
       const redirectUri = `${location.origin}/`, state = `wa-${crypto.randomUUID()}`;
-      const q = new URLSearchParams({ client_id: ai.meta.appId, config_id: ai.meta.configId, redirect_uri: redirectUri, state, response_type: 'code', override_default_response_type: 'true', display: 'popup', extras: JSON.stringify({ setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' }) });
+      const q = new URLSearchParams({ client_id: ai.meta.appId, config_id: ai.meta.configId, redirect_uri: redirectUri, state, response_type: 'code', override_default_response_type: 'true', display: 'popup', extras: JSON.stringify({ version: 'v5' })   /* v5 keeps the number on the WhatsApp Business app by default */ });
       const w = window.open(`https://www.facebook.com/v25.0/dialog/oauth?${q}`, 'wa_connect', 'width=720,height=800');
       if (!w) { msg.textContent = 'The browser blocked the Facebook window. Allow pop-ups for this page and press the button again.'; return; }
       msg.textContent = 'Continue in the Facebook window…';
@@ -1182,8 +1182,8 @@ Authorization: Bearer plms_…</pre>
         if (!/(^|\.)facebook\.com$/.test(new URL(ev.origin).hostname)) return;
         try {
           const d = JSON.parse(ev.data); if (d.type !== 'WA_EMBEDDED_SIGNUP') return;
-          events.push({ event: d.event, step: d.data?.current_step, error: d.data?.error_message });
-          if (d.data?.waba_id) ids.wabaId = d.data.waba_id;
+          events.push({ event: d.event, onApp: d.data?.is_on_biz_app, step: d.data?.current_step, error: d.data?.error_message });
+          const waba = d.data?.waba_id || (d.data?.messaging_account_ids || [])[0]; if (waba) ids.wabaId = waba;
           if (d.data?.phone_number_id) ids.phoneId = d.data.phone_number_id;
         } catch {}
       };
