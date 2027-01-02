@@ -151,9 +151,9 @@ async function upsertLead(request, env, key) {
     await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(lead.id, 'crm_created', key.name, 0, t).run();
   }
   if (project) await touchProject(env, lead.id, project, null, t);
-  // New portal leads get one introduction. A lead sent again within a day counts, in case the project came with the second call.
+  // New leads get one introduction. A lead sent again within a day counts, in case the project came with the second call.
   if (result.result === 'created' || (result.result === 'updated' && lead.created_at > t - 86400)) {
-    await queueIntro(env, lead, b.source, project).catch((e) => console.error('intro', e));
+    await queueIntro(env, lead, project).catch((e) => console.error('intro', e));
   }
   return json({ ok: true, ...result, ...reply(env, lead) }, result.result === 'created' ? 201 : 200);
 }

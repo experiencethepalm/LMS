@@ -3,7 +3,7 @@
 //               request a visit or a call before it goes, because that request gets its own message.
 //   site_visit  straight after a site visit request
 //   callback    straight after a call back request
-//   intro       first message to a lead the CRM sends us from a property portal (99acres, Housing ...), once per lead.
+//   intro       first message to a new, unverified lead from the CRM, whatever its source, once per lead.
 //               Has its own setting, wa_intro_mode, because it is promotional and those people never verified here.
 //
 // Setting wa_auto_mode: off | test | on (dashboard, CRM integration tab). "test" sends only to super admins + the AI test numbers.
@@ -72,9 +72,7 @@ export async function sendRequestMessage(env, lead, project, kind, date, slot) {
   if (r.meta?.changes) await send(env, { id: r.meta.last_row_id, lead_id: lead.id, project, kind, params, phone: lead.phone });
 }
 
-// ---------- Introduction to portal leads ----------
-const PORTALS = /99acres|housing|magicbricks|nobroker|squareyards|proptiger|commonfloor|makaan/;
-const isPortal = (source) => PORTALS.test(String(source || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+// ---------- Introduction to new CRM leads ----------
 
 // "Unity", "The Palm ALTEZZA" ... -> project key. Null when it is missing or unclear: we never guess which project to introduce.
 export function projectFrom(value) {
@@ -91,8 +89,8 @@ export function introTime(t) {
 }
 
 // Called for each new CRM lead. Leads we do not message are noted too, so the dashboard shows what the CRM is sending.
-export async function queueIntro(env, lead, source, project) {
-  if (!isPortal(source) || lead.verified_at || lead.internal) return;
+export async function queueIntro(env, lead, project) {
+  if (lead.verified_at || lead.internal) return;
   const s = await settings(env);
   if (s.introMode === 'off') return;
   const t = now();
@@ -194,10 +192,10 @@ export async function autoSettings(env) {
     return { project, kind, template: templateName(project, kind), sent: r?.sent || 0, failed: r?.failed || 0, lastError: r?.last_error || null };
   }));
   const s = await settings(env);
-  const portal = await env.DB.prepare(
+  const crm = await env.DB.prepare(
     `SELECT COUNT(DISTINCT lead_id) leads, COUNT(DISTINCT lead_id) - COUNT(DISTINCT CASE WHEN project!='' THEN lead_id END) no_project
      FROM wa_auto WHERE kind='intro' AND lead_id>0 AND created_at>?`).bind(now() - 30 * 86400).first();
-  return json({ ok: true, mode: s.mode, introMode: s.introMode, portal: { leads: portal.leads, noProject: portal.no_project }, messages });
+  return json({ ok: true, mode: s.mode, introMode: s.introMode, crm: { leads: crm.leads, noProject: crm.no_project }, messages });
 }
 
 export async function saveAutoSettings(request, env, me) {

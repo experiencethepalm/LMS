@@ -1041,11 +1041,11 @@
     load();
   }
 
-  const WA_AUTO = { verified: 'number verified', site_visit: 'site visit request', callback: 'call back request', intro: 'introduction to a portal lead' };
+  const WA_AUTO = { verified: 'number verified', site_visit: 'site visit request', callback: 'call back request', intro: 'introduction to a new lead' };
   async function viewIntegrations() {
     const [d, pu, wr, ar, au] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp'), api('/api/admin/integrations/whatsapp-ai').catch(() => null), api('/api/admin/integrations/whatsapp-auto').catch(() => null)]);
     const push = pu.push, wa = wr.wa, ai = ar && ar.ai;
-    if (au && !au.portal) au.portal = { leads: 0, noProject: 0 };   // API not updated yet
+    if (au && !au.crm) au.crm = { leads: 0, noProject: 0 };   // API not updated yet
     const base = C.API_BASE;
     const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: '99acres', project: 'Unity', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
     const reply = JSON.stringify({ ok: true, result: 'created', crm_id: 'CRM-10234', lead_id: 128, link: siteUrl + '?i=k7m2qx' }, null, 2);
@@ -1080,9 +1080,9 @@
         <select id="autoMode" aria-label="Who gets the automatic messages" style="width:auto;max-width:100%;margin-bottom:10px">${[['off', 'Off'], ['test', 'Test numbers only'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${au.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
         ${autoRows((x) => x.kind !== 'intro')}
       </div>
-      <div class="box"><h4>Introduction to portal leads</h4>
-        <p class="small" style="margin:0 0 10px">One message to each new lead that Reecosys sends from 99acres, Housing or a similar site: about the project they asked for, with Brochure, Get directions and Call us buttons. Sent between 9 am and 9 pm, and never to someone who has replied STOP. WhatsApp charges these as marketing messages.
-        <br><b>Last 30 days:</b> ${au.portal.leads} portal lead${au.portal.leads === 1 ? '' : 's'} received${au.portal.noProject ? `, <span class="od">${au.portal.noProject} without a project, so no message can be sent</span>` : ''}.</p>
+      <div class="box"><h4>Introduction to new leads</h4>
+        <p class="small" style="margin:0 0 10px">One message to each new lead from Reecosys who has not verified their number, whatever the source: about the project they asked for, with Brochure, Get directions and Call us buttons. Sent between 9 am and 9 pm, and never to someone who has replied STOP. WhatsApp charges these as marketing messages.
+        <br><b>Last 30 days:</b> ${au.crm.leads} new lead${au.crm.leads === 1 ? '' : 's'} from Reecosys${au.crm.noProject ? `, <span class="od">${au.crm.noProject} without a project, so no message can be sent</span>` : ''}.</p>
         <select id="introMode" aria-label="Who gets the introduction" style="width:auto;max-width:100%;margin-bottom:10px">${[['off', 'Off'], ['test', 'Test numbers only'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${au.introMode === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
         ${autoRows((x) => x.kind === 'intro')}
         <div class="btnrow">${au.messages.filter((x) => x.kind === 'intro').map((x) => `<button type="button" class="btn ghost sm" data-introtest="${esc(x.project)}">Send me the ${esc(projectLabel(x.project))} one</button>`).join('')}</div>
@@ -1145,7 +1145,7 @@ ${esc(JSON.stringify({ cp_id: 'C234095', cp_code: 'CP0013', name: 'Raj Shukla', 
 Authorization: Bearer plms_…</pre>
       </div>`;
     if ($('#introMode')) $('#introMode').onchange = async (e) => {
-      if (e.target.value === 'on' && !confirm('Send the introduction to every new portal lead from now on?')) return viewIntegrations();
+      if (e.target.value === 'on' && !confirm('Send the introduction to every new lead from Reecosys from now on?')) return viewIntegrations();
       try { await api('/api/admin/integrations/whatsapp-auto', { method: 'POST', body: JSON.stringify({ introMode: e.target.value }) }); toast('Saved'); } catch (err) { toast(err.message); viewIntegrations(); }
     };
     $$('[data-introtest]').forEach((b) => (b.onclick = async () => {
