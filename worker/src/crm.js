@@ -1,5 +1,6 @@
-import { PROJECTS } from './projects.js';
+import { PROJECTS, touchProject } from './projects.js';
 import { apiLog, maskKey } from './apilog.js';
+import { projectFrom, queueIntro } from './auto-messages.js';
 // CRM integration: the CRM pushes leads in, gets back a personal project-page link,
 // and can look up that link again later. Leads keep the CRM's own lead ID (crm_id). No engagement data goes back to the CRM.
 import { json, bad, now, sha256, clean, readJson, normalisePhone, showPhone, splitPhone, newShareId } from './lib.js';
@@ -118,6 +119,7 @@ async function upsertLead(request, env, key) {
   const source = clean(b.source, 80) || 'CRM';
   const notes = clean(b.notes, 1000) || null;
   const assigned = await salesFrom(env, b.assigned_to);
+  const project = projectFrom(pick(b, 'project', 'project_name'));   // unity | altezza | null
   const t = now();
 
   const byCrm = await env.DB.prepare('SELECT * FROM leads WHERE crm_id=?').bind(crmId).first();
@@ -147,6 +149,11 @@ async function upsertLead(request, env, key) {
     lead = await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(r.meta.last_row_id).first();
     result = { result: 'created' };
     await env.DB.prepare('INSERT INTO events (lead_id, type, target, value, ts) VALUES (?,?,?,?,?)').bind(lead.id, 'crm_created', key.name, 0, t).run();
+  }
+  if (project) await touchProject(env, lead.id, project, null, t);
+  // New portal leads get one introduction. A lead sent again within a day counts, in case the project came with the second call.
+  if (result.result === 'created' || (result.result === 'updated' && lead.created_at > t - 86400)) {
+    await queueIntro(env, lead, b.source, project).catch((e) => console.error('intro', e));
   }
   return json({ ok: true, ...result, ...reply(env, lead) }, result.result === 'created' ? 201 : 200);
 }

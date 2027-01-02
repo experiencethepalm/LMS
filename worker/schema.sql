@@ -293,7 +293,7 @@ CREATE TABLE IF NOT EXISTS wa_auto (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   lead_id     INTEGER NOT NULL,
   project     TEXT NOT NULL,
-  kind        TEXT NOT NULL,             -- verified | site_visit | callback
+  kind        TEXT NOT NULL,             -- verified | site_visit | callback | intro (lead_id 0 = a test from the dashboard)
   params      TEXT NOT NULL,             -- JSON: template variables
   status      TEXT NOT NULL,             -- pending | sending | sent | failed | skipped
   error       TEXT,
@@ -303,6 +303,12 @@ CREATE TABLE IF NOT EXISTS wa_auto (
 );
 CREATE INDEX IF NOT EXISTS idx_wa_auto_lead ON wa_auto(lead_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_wa_auto_due ON wa_auto(status, due_at);
+
+-- Numbers that replied STOP to a promotional WhatsApp message
+CREATE TABLE IF NOT EXISTS wa_stop (
+  phone      TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);
 
 -- Day and time a client is choosing after tapping a button on an automatic message (worker/src/auto-picker.js)
 CREATE TABLE IF NOT EXISTS wa_pick (

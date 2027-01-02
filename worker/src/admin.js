@@ -20,7 +20,7 @@ import { PROJECTS } from './projects.js';
 import { inventoryAdmin } from './inventory.js';
 import { listFeedback, feedbackFor } from './feedback.js';
 import { feedbackMode } from './feedback-chat.js';
-import { autoSettings, saveAutoSettings } from './auto-messages.js';
+import { autoSettings, saveAutoSettings, testIntro } from './auto-messages.js';
 
 const STAFF_TTL = 7 * 86400;
 const OTP_TTL = 600;
@@ -80,9 +80,10 @@ export async function adminRoute(request, env, url, p, m, ctx) {
     if (!isSuper) return bad('Only super admins can manage integrations.', 403);
     if (m === 'GET') return autoSettings(env);
     const r = await saveAutoSettings(request, env, me);
-    if (r.ok) await log(env, me, 'auto_messages', null, null, `Automatic WhatsApp messages: ${(await r.clone().json()).mode}`);
+    if (r.ok) { const d = await r.clone().json(); await log(env, me, 'auto_messages', null, null, `Automatic WhatsApp messages: ${d.mode}, portal introductions: ${d.introMode}`); }
     return r;
   }
+  if (p === '/api/admin/integrations/whatsapp-auto/test' && m === 'POST') return isSuper ? testIntro(request, env, me) : bad('Only super admins can manage integrations.', 403);
   if (p === '/api/admin/integrations/meta-connect' && m === 'POST') return isSuper ? metaConnect(request, env, me) : bad('Only super admins can manage integrations.', 403);
   const wm = p.match(/^\/api\/admin\/leads\/(\d+)\/whatsapp$/);
   if (wm && m === 'POST') {
