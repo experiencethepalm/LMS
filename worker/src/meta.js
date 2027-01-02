@@ -8,7 +8,7 @@
 // Keys: the app secret (checks Meta's signature) and the access token come from GitHub secrets META_APP_SECRET / META_WA_TOKEN,
 // or from the dashboard: the app secret is pasted there, and the token is saved by "Connect mobile number" (Embedded Signup).
 // Settings: wa_meta_mode off|test|on, wa_meta_phone_id, wa_meta_waba_id, wa_meta_verify, wa_meta_app_id, wa_meta_config_id,
-//           wa_meta_app_secret, wa_meta_token
+//           wa_meta_app_secret, wa_meta_token, wa_meta_number (the only number "Connect" accepts), wa_meta_display ("<phone id>|<number>")
 import { respond, humanReplied } from './whatsapp.js';
 import { apiLog } from './apilog.js';
 import { json, bad, clean, normalisePhone, isForeign } from './lib.js';
@@ -112,7 +112,7 @@ async function graph(env, leadless, method, path, body, token) {
     st = res.status; out = await res.text();
     try { data = JSON.parse(out); } catch {}
   } catch (e) { out = String(e.message || e); }
-  const shown = path.replace(/client_secret=[^&]+/, 'client_secret=••••').replace(/code=[^&]+/, 'code=••••');
+  const shown = path.replace(/client_secret=[^&]+/, 'client_secret=••••').replace(/code=[^&]+/, 'code=••••').replace(/input_token=[^&]+/, 'input_token=••••');
   await apiLog(env, { direction: 'out', service: 'Meta (setup)', method, url: shown, request: body || '', status: st, response: /access_token/.test(out) ? '{"access_token":"••••"}' : out, ms: Date.now() - t0 });
   return { ok: st >= 200 && st < 300, status: st, data };
 }
@@ -126,21 +126,27 @@ export async function metaConnect(request, env, me) {
   if (!code) return bad('Meta did not send a sign-up code. Please try again.');
   if (!appId || !secret) return bad('Save the App ID and App secret first.');
 
-  const ex = await graph(env, 0, 'GET', `/oauth/access_token?client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(secret)}&code=${encodeURIComponent(code)}`);
+  // What Meta's window told the dashboard, kept for the debug console
+  await apiLog(env, { direction: 'in', service: 'Meta (setup)', url: 'sign-up window', request: { events: Array.isArray(b.events) ? b.events.slice(0, 20) : [], wabaId, phoneId }, status: 200, response: '' });
+  // Meta accepts the code only with the exact address the sign-up window was opened with (error 100 / 36008 otherwise)
+  const redirect = clean(b.redirectUri, 200);
+  const ex = await graph(env, 0, 'GET', `/oauth/access_token?client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(secret)}&redirect_uri=${encodeURIComponent(redirect)}&code=${encodeURIComponent(code)}`);
   const token = ex.data.access_token;
   if (!token) return bad(`Meta refused the sign-up code: ${ex.data.error?.message || `HTTP ${ex.status}`}`);
 
-  if (!wabaId) {   // not in the popup's message: find the WhatsApp account this token was granted
-    const dbg = await graph(env, 0, 'GET', `/debug_token?input_token=${encodeURIComponent(token)}`, null, `${appId}|${secret}`);
-    const scope = (dbg.data.data?.granular_scopes || []).find((x) => x.scope === 'whatsapp_business_management');
-    wabaId = String(scope?.target_ids?.[0] || '');
+  // Every WhatsApp account this sign-up gave us, then the right number in them. Meta's own +1 555 test numbers never count.
+  const dbg = await graph(env, 0, 'GET', `/debug_token?input_token=${encodeURIComponent(token)}`, null, `${appId}|${secret}`);
+  const granted = (dbg.data.data?.granular_scopes || []).filter((x) => /^whatsapp_business_/.test(x.scope)).flatMap((x) => x.target_ids || []).map(String);
+  const want = (await setting(env, 'wa_meta_number')).replace(/\D/g, '').slice(-10);
+  const found = [];
+  for (const w of [...new Set([wabaId, ...granted])].filter(Boolean).slice(0, 10)) {
+    const r = await graph(env, 0, 'GET', `/${w}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type,is_on_biz_app`, null, token);
+    for (const n of r.data.data || []) found.push({ waba: w, id: String(n.id), shown: String(n.display_phone_number || ''), digits: String(n.display_phone_number || '').replace(/\D/g, '') });
   }
-  if (!wabaId) return bad('Could not find the WhatsApp account from the sign-up. Please try again.');
-  if (!phoneId) {
-    const nums = await graph(env, 0, 'GET', `/${wabaId}/phone_numbers?fields=id,display_phone_number,verified_name`, null, token);
-    phoneId = String((nums.data.data || [])[0]?.id || '');
-  }
-  if (!phoneId) return bad('Could not find the phone number in that WhatsApp account.');
+  const real = found.filter((n) => !/^1555/.test(n.digits));
+  const pick = want ? real.find((n) => n.digits.endsWith(want)) : real.find((n) => n.id === phoneId) || real[0];
+  if (!pick) return bad(`Facebook signed in, but ${want ? `the number ${want}` : 'a mobile number'} was not added. ${found.length ? `It only gave us ${found.map((n) => n.shown).join(', ')}.` : 'It gave us no WhatsApp number.'} Nothing was changed.`);
+  wabaId = pick.waba; phoneId = pick.id;
 
   const sub = await graph(env, 0, 'POST', `/${wabaId}/subscribed_apps`, null, token);
   // Bring over contacts, then chat history (Meta accepts the history request only for a short time after sign-up)
@@ -150,5 +156,6 @@ export async function metaConnect(request, env, me) {
   await putSetting(env, 'wa_meta_token', token, me.code);
   await putSetting(env, 'wa_meta_waba_id', wabaId, me.code);
   await putSetting(env, 'wa_meta_phone_id', phoneId, me.code);
-  return json({ ok: true, wabaId, phoneId, subscribed: sub.ok, synced: { contacts: contacts.ok, history: history.ok } });
+  await putSetting(env, 'wa_meta_display', `${phoneId}|${pick.shown}`, me.code);
+  return json({ ok: true, wabaId, phoneId, number: pick.shown, subscribed: sub.ok, synced: { contacts: contacts.ok, history: history.ok } });
 }

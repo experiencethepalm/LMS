@@ -287,6 +287,8 @@ export async function aiSettings(request, env) {
     secretSet: !!(env.META_APP_SECRET || (await getSetting(env, 'wa_meta_app_secret'))),
     connected: !!(env.META_WA_TOKEN || (await getSetting(env, 'wa_meta_token'))),
   };
+  const [dispId, disp] = ((await getSetting(env, 'wa_meta_display')) || '').split('|');
+  meta.number = disp && dispId === meta.phoneId ? disp : '';   // empty while only Meta's test number is saved
   meta.ready = meta.secretSet && meta.connected;
   return json({ ok: true, ai: { ...(await aiSettingsRaw(env)), webhook, meta, superPhones: env.SUPER_ADMIN_PHONES || '', week: stats, paused: paused.n } });
 }
