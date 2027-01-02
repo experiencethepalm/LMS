@@ -1041,12 +1041,13 @@
     load();
   }
 
-  const WA_AUTO = { verified: 'number verified', site_visit: 'site visit request', callback: 'call back request' };
+  const WA_AUTO = { verified: 'number verified', site_visit: 'site visit request', callback: 'call back request', intro: 'introduction to a portal lead' };
   async function viewIntegrations() {
     const [d, pu, wr, ar, au] = await Promise.all([api('/api/admin/integrations'), api('/api/admin/integrations/push'), api('/api/admin/integrations/whatsapp'), api('/api/admin/integrations/whatsapp-ai').catch(() => null), api('/api/admin/integrations/whatsapp-auto').catch(() => null)]);
     const push = pu.push, wa = wr.wa, ai = ar && ar.ai;
+    if (au && !au.portal) au.portal = { leads: 0, noProject: 0 };   // API not updated yet
     const base = C.API_BASE;
-    const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: 'Facebook ads', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
+    const sample = JSON.stringify({ crm_id: 'CRM-10234', name: 'Rahul Shah', phone: '9876543210', email: 'rahul@example.com', source: '99acres', project: 'Unity', assigned_to: '9900000002', notes: 'Wants 4 BHK' }, null, 2);
     const reply = JSON.stringify({ ok: true, result: 'created', crm_id: 'CRM-10234', lead_id: 128, link: siteUrl + '?i=k7m2qx' }, null, 2);
     const pst = push.stats || {};
     const aiBox = ai ? `<form class="box form" id="aiF"><h4>WhatsApp AI replies: Ask The Palm</h4>
@@ -1073,10 +1074,18 @@
         <p class="error"></p>
         <div class="btnrow"><button class="btn primary sm">Save</button>${ai.paused ? '<button type="button" class="btn ghost sm" id="aiResume">Let the AI answer all chats again</button>' : ''}</div>
       </form>` : '';
+    const autoRows = (f) => (au ? au.messages : []).filter(f).map((x) => `<div class="tl"><span><b>${esc(projectLabel(x.project))}</b> · ${WA_AUTO[x.kind]}<br><span class="small">WATI template <code>${esc(x.template)}</code>${x.lastError ? `<br><span class="od" style="white-space:normal;overflow-wrap:anywhere">Last one failed: ${esc(x.lastError)}</span>` : ''}</span></span><span class="small">${x.sent} sent${x.failed ? `, ${x.failed} failed` : ''}</span></div>`).join('');
     const autoBox = au ? `<div class="box"><h4>Automatic WhatsApp messages</h4>
         <p class="small" style="margin:0 0 10px">Sent from your WATI number to every client, whatever their priority: about 10 minutes after they verify, and straight after a site visit or call back request. Clients who tap a button choose a new day and time in the chat, and it goes to Visit &amp; callback requests. “Chat here instead” is answered by Ask The Palm when WhatsApp AI replies are on; otherwise the question goes to the same list. Test numbers are the ones set in WhatsApp AI replies.</p>
         <select id="autoMode" aria-label="Who gets the automatic messages" style="width:auto;max-width:100%;margin-bottom:10px">${[['off', 'Off'], ['test', 'Test numbers only'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${au.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
-        ${au.messages.map((x) => `<div class="tl"><span><b>${esc(projectLabel(x.project))}</b> · ${WA_AUTO[x.kind]}<br><span class="small">WATI template <code>${esc(x.template)}</code>${x.lastError ? `<br><span class="od" style="white-space:normal;overflow-wrap:anywhere">Last one failed: ${esc(x.lastError)}</span>` : ''}</span></span><span class="small">${x.sent} sent${x.failed ? `, ${x.failed} failed` : ''}</span></div>`).join('')}
+        ${autoRows((x) => x.kind !== 'intro')}
+      </div>
+      <div class="box"><h4>Introduction to portal leads</h4>
+        <p class="small" style="margin:0 0 10px">One message to each new lead that Reecosys sends from 99acres, Housing or a similar site: about the project they asked for, with Brochure, Get directions and Call us buttons. Sent between 9 am and 9 pm, and never to someone who has replied STOP. WhatsApp charges these as marketing messages.
+        <br><b>Last 30 days:</b> ${au.portal.leads} portal lead${au.portal.leads === 1 ? '' : 's'} received${au.portal.noProject ? `, <span class="od">${au.portal.noProject} without a project, so no message can be sent</span>` : ''}.</p>
+        <select id="introMode" aria-label="Who gets the introduction" style="width:auto;max-width:100%;margin-bottom:10px">${[['off', 'Off'], ['test', 'Test numbers only'], ['on', 'On for everyone']].map(([v, t]) => `<option value="${v}"${au.introMode === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        ${autoRows((x) => x.kind === 'intro')}
+        <div class="btnrow">${au.messages.filter((x) => x.kind === 'intro').map((x) => `<button type="button" class="btn ghost sm" data-introtest="${esc(x.project)}">Send me the ${esc(projectLabel(x.project))} one</button>`).join('')}</div>
       </div>` : '';
     $('#view').innerHTML = autoBox + aiBox + `<form class="box form" id="waF"><h4>WhatsApp project brief (Wati)</h4>
         <p class="small" style="margin:0 0 10px">Used by the “Send project brief” button. It sends your approved Wati template with the client's first name and their personal link to unity.thepalm.in (their visits are then tracked against them).
@@ -1114,7 +1123,7 @@ Authorization: Bearer plms_…
 Content-Type: application/json
 
 ${esc(sample)}</pre>
-        <p>Required: <code>crm_id</code>, <code>name</code>, <code>phone</code> (10-digit Indian mobile, or + and country code for other countries). Optional: <code>email</code>, <code>source</code>, <code>notes</code>, <code>assigned_to</code> (salesperson's mobile number or name in this dashboard).</p>
+        <p>Required: <code>crm_id</code>, <code>name</code>, <code>phone</code> (10-digit Indian mobile, or + and country code for other countries). Optional: <code>email</code>, <code>source</code> (where the enquiry came from, e.g. 99acres or Housing), <code>project</code> (Unity or ALTEZZA), <code>notes</code>, <code>assigned_to</code> (salesperson's mobile number or name in this dashboard).</p>
         <p><b>Reply</b> (201 when created, 200 when updated or linked to someone already on the page):</p>
         <pre>${esc(reply)}</pre>
         <p>Send <code>link</code> to the client (e.g. by WhatsApp). It greets them by name, and their visits are recorded against this lead. If the phone number already belongs to a different CRM lead, the reply is 409 with <code>phone_already_mapped</code> and that lead's <code>mapped_crm_id</code>; nothing changes.</p>
@@ -1135,6 +1144,15 @@ ${esc(JSON.stringify({ cp_id: 'C234095', cp_code: 'CP0013', name: 'Raj Shukla', 
         <pre>GET ${esc(base)}/api/crm/channel-partners/C234095
 Authorization: Bearer plms_…</pre>
       </div>`;
+    if ($('#introMode')) $('#introMode').onchange = async (e) => {
+      if (e.target.value === 'on' && !confirm('Send the introduction to every new portal lead from now on?')) return viewIntegrations();
+      try { await api('/api/admin/integrations/whatsapp-auto', { method: 'POST', body: JSON.stringify({ introMode: e.target.value }) }); toast('Saved'); } catch (err) { toast(err.message); viewIntegrations(); }
+    };
+    $$('[data-introtest]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      try { await api('/api/admin/integrations/whatsapp-auto/test', { method: 'POST', body: JSON.stringify({ project: b.dataset.introtest }) }); toast('Sent to your WhatsApp number'); } catch (err) { toast(err.message); }
+      b.disabled = false;
+    }));
     if ($('#autoMode')) $('#autoMode').onchange = async (e) => { try { await api('/api/admin/integrations/whatsapp-auto', { method: 'POST', body: JSON.stringify({ mode: e.target.value }) }); toast('Saved'); } catch (err) { toast(err.message); viewIntegrations(); } };
     if ($('#aiF')) bindCopy($('#aiF'));
     if ($('#aiF')) $('#aiF').onsubmit = async (e) => {

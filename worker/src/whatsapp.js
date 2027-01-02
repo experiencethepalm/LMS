@@ -11,6 +11,7 @@ import { askAssistant } from './chat.js';
 import { PROJECTS, touchProject } from './projects.js';
 import { apiLog } from './apilog.js';
 import { feedbackChat, justAsked, asText } from './feedback-chat.js';
+import { stopWord } from './auto-messages.js';
 import { pickerTap, pickerText, justPicked, putRequest } from './auto-picker.js';
 import { json, bad, now, clean, normalisePhone, isForeign, waNumber, newShareId, sha256, readJson } from './lib.js';
 
@@ -69,6 +70,7 @@ async function handle(env, b) {
     ask: (step, body, leadId) => askChoice(env, phone, step, body, leadId, 'Wati (feedback question)'),
     alert: (text) => alert(env, text),
   }, m)) return;
+  if (m.type === 'text' && (await stopWord(env, phone, m.text, picker.send))) return;
   if (await pickerText(env, picker, m)) return;
   if (cfg.mode === 'off' || isForeign(phone)) return;   // AI replies: non-Indian numbers are left to the team
 
